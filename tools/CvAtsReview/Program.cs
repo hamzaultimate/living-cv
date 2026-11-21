@@ -73,7 +73,7 @@ else
             MaxTokens = 2048,
             System = "You are an expert resume reviewer assessing impact and clarity for a software engineering CV — not ATS keyword matching, which is scored separately. Be specific and concrete; ground every critique in the actual text provided.",
             OutputConfig = new OutputConfig { Format = new JsonOutputFormat { Schema = schema } },
-            Messages = [ new() { Role = Role.User, Content = BuildReviewPrompt(cvData) } ],
+            Messages = [ new UserMessageParam { Content = BuildReviewPrompt(cvData) } ],
         });
 
         var textBlock = response.Content.Select(b => b.Value).OfType<TextBlock>().First();
