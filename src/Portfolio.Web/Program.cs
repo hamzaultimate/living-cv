@@ -43,6 +43,7 @@ builder.Services.Configure<UploadOptions>(builder.Configuration.GetSection("Uplo
 builder.Services.AddSingleton<UploadStore>();
 builder.Services.AddSingleton<ImageProcessor>();
 builder.Services.AddScoped<PortfolioContentService>();
+builder.Services.AddScoped<CvCheckService>();
 builder.Services.AddSingleton(new CvAtsReportProvider(Path.Combine(AppContext.BaseDirectory, "Seed")));
 builder.Services.Configure<SiteOptions>(builder.Configuration.GetSection("Site"));
 builder.Services.AddMemoryCache();
