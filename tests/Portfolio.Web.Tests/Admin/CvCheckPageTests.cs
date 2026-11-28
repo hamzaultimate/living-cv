@@ -1,0 +1,139 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using Portfolio.Web.Tests.Support;
+using Xunit;
+
+namespace Portfolio.Web.Tests.Admin;
+
+/// <summary>The owner-only CV check page: access, the menu, the owner's own numbers, wording and accessibility.</summary>
+public class CvCheckPageTests
+{
+    private const string Path = "/admin/cv";
+
+    private static string Row(string html, string category) =>
+        Regex.Match(html, $@"<tr data-check=""{category}"".*?</tr>", RegexOptions.Singleline).Value;
+
+    [Fact]
+    public async Task AnonymousVisitors_AreSentToTheLoginPage()
+    {
+        using var app = new AdminApp();
+
+        var response = await app.NewClient().GetAsync(Path);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains("/admin/login", response.Headers.Location!.ToString());
+    }
+
+    [Fact]
+    public async Task TheOwner_SeesTheScoreAndTheEightChecks()
+    {
+        using var app = new AdminApp();
+        var owner = await ContentFlow.BlankSiteAsync(app);
+
+        var html = await owner.GetStringAsync(Path);
+
+        Assert.Equal(1, Regex.Matches(html, "<h1[ >]").Count);
+        Assert.Contains(">CV check</h1>", html);
+        Assert.Matches(@"<strong data-cv-score>\d+</strong>", html);
+        foreach (var category in new[] { "Contact", "Summary", "Experience", "Impact", "Length", "Skills", "Dates", "Bonus" })
+            Assert.NotEmpty(Row(html, category));
+    }
+
+    [Fact]
+    public async Task TheMenu_HasACvCheckItem_UnderTools_ThatIsCurrentOnThePage()
+    {
+        using var app = new AdminApp();
+        var owner = await ContentFlow.BlankSiteAsync(app);
+
+        var html = await owner.GetStringAsync(Path);
+
+        Assert.Contains("href=\"/admin/cv\"", html);
+        Assert.Contains("<span aria-current=\"page\">CV check</span>", html); // the breadcrumb's last crumb is the menu item
+    }
+
+    [Fact]
+    public async Task TheMenuItem_IsOnEveryOtherAdminPage_SoThePageCanBeReached()
+    {
+        using var app = new AdminApp();
+        var owner = await ContentFlow.BlankSiteAsync(app);
+
+        var dashboard = await owner.GetStringAsync("/admin");
+
+        Assert.Contains("href=\"/admin/cv\"", dashboard);
+    }
+
+    [Fact]
+    public async Task EveryCheck_ShowsItsResultAsWords_AndTheTableHasHeaders()
+    {
+        using var app = new AdminApp();
+        var owner = await ContentFlow.BlankSiteAsync(app);
+
+        var html = await owner.GetStringAsync(Path);
+
+        Assert.Equal(4, Regex.Matches(html, @"<th scope=""col"">").Count);
+        foreach (Match row in Regex.Matches(html, @"<tr data-check=""[A-Za-z]+"".*?</tr>", RegexOptions.Singleline))
+            Assert.Matches(@">(Pass|Fix|Not applicable)<", row.Value);
+    }
+
+    [Fact]
+    public async Task OnASiteWithNoContent_EveryFailingContentCheckHasAFixLink_ThatOpens()
+    {
+        using var app = new AdminApp();
+        var owner = await ContentFlow.BlankSiteAsync(app);
+
+        var html = await owner.GetStringAsync(Path);
+
+        var failing = Regex.Matches(html, @"<tr data-check=""[A-Za-z]+"".*?</tr>", RegexOptions.Singleline).Select(m => m.Value).Where(r => r.Contains(">Fix<")).ToList();
+        Assert.NotEmpty(failing);
+        foreach (var row in failing)
+        {
+            var links = Regex.Matches(row, @"<a [^>]*href=""(/admin/[^""]+)""").Select(m => m.Groups[1].Value).ToList();
+            Assert.NotEmpty(links);
+            foreach (var link in links)
+                Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync(link)).StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task ASitesOwnEntries_AreCounted_NotTheDemoPersonas()
+    {
+        using var app = new AdminApp();
+        await DemoSite.ApplyStarterAsync(app, "education");
+        var owner = await app.SignedInClientAsync();
+        int entries;
+        using (var db = app.CreateDbContext()) entries = db.Experiences.Count();
+
+        var html = await owner.GetStringAsync(Path);
+
+        Assert.Contains($"{entries} experience entries", Row(html, "Experience"));
+    }
+
+    [Fact]
+    public async Task SwitchingASectionOff_MakesItsCheckNotApplicable_AndTheScoreRescales()
+    {
+        using var app = new AdminApp();
+        await DemoSite.SeedAsync(app);
+        var owner = await app.SignedInClientAsync();
+        var before = await owner.GetStringAsync(Path);
+
+        var saved = await SectionsFlow.SaveAsync(owner, SectionsFlow.Set("skills", enabled: false));
+        Assert.True(saved.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.OK);
+        var after = await owner.GetStringAsync(Path);
+
+        Assert.Contains(">Pass<", Row(before, "Skills"));
+        Assert.Contains(">Not applicable<", Row(after, "Skills"));
+        Assert.Contains("Not applicable: the skills section is not on your CV.", Row(after, "Skills"));
+        Assert.Contains("of 90 points", after);
+    }
+
+    [Fact]
+    public async Task ThePageIsNotLinkedFromThePublicSite()
+    {
+        using var app = new AdminApp();
+        await DemoSite.SeedAsync(app);
+        var anonymous = app.NewClient();
+
+        foreach (var path in new[] { "/", "/cv", "/sitemap.xml" })
+            Assert.DoesNotContain("/admin/cv", await anonymous.GetStringAsync(path));
+    }
+}

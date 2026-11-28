@@ -82,6 +82,7 @@ public sealed class AdminMenu
             [
                 Item("wizard", "Setup wizard", WizardUrl, "wizard"),
                 Item("transfer", PartLabel(template, ProfileParts.Transfer), "/admin/transfer", "transfer"),
+                Item("cv", "CV check", "/admin/cv", "cv"),
             ]),
         ];
 

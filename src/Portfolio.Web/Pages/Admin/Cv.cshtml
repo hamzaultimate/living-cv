@@ -1,0 +1,44 @@
+@page "/admin/cv"
+@model Portfolio.Web.Pages.Admin.CvCheckModel
+@using Portfolio.Web.Services
+@{
+    ViewData["Title"] = "CV check";
+    var r = Model.Result;
+}
+<h1 id="page-heading">CV check</h1>
+<p class="adm-lede">How well your CV reads to an applicant tracking system (ATS), scored on what <a href="/cv">your CV page</a> and the PDF show right now. Only you can see this page; visitors never do.</p>
+
+<section class="adm-card" aria-labelledby="score-heading">
+    <h2 id="score-heading">Score</h2>
+    <p><strong data-cv-score>@r.Score</strong> out of 100</p>
+    <p>@r.PointsEarned of @r.PointsAvailable points available. @(r.ToFix == 0 ? "Every applicable check passes." : r.ToFix == 1 ? "1 check to fix." : $"{r.ToFix} checks to fix.")</p>
+    <div class="adm-actions">
+        <a class="adm-btn" href="/cv">View your CV</a>
+        <a class="adm-btn" href="/cv.pdf">Download PDF</a>
+    </div>
+</section>
+
+<section class="adm-card" aria-labelledby="checks-heading">
+    <h2 id="checks-heading">Checks</h2>
+    <table class="adm-table">
+        <thead>
+            <tr><th scope="col">Check</th><th scope="col">Result</th><th scope="col">What we found</th><th scope="col">Where to fix it</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var row in r.Rows)
+            {
+                <tr data-check="@row.Category">
+                    <th scope="row">@row.Category</th>
+                    <td>@CvCheckModel.Word(row.Status)</td>
+                    <td>@row.Message</td>
+                    <td>
+                        @foreach (var fix in row.Fixes)
+                        {
+                            <a href="@fix.Url">Edit @fix.Label.ToLowerInvariant()</a><text> </text>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>
