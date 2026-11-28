@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using Portfolio.Web.Tests.Support;
+using Portfolio.Web.Tests.Templates;
 using Xunit;
 
 namespace Portfolio.Web.Tests.Admin;
@@ -135,5 +136,36 @@ public class CvCheckPageTests
 
         foreach (var path in new[] { "/", "/cv", "/sitemap.xml" })
             Assert.DoesNotContain("/admin/cv", await anonymous.GetStringAsync(path));
+    }
+
+    [Theory]
+    [MemberData(nameof(TemplateOnboardingManifestTests.ShippedKeys), MemberType = typeof(TemplateOnboardingManifestTests))]
+    public async Task ThePublicCvPage_ShowsNoScoreAtAll_ForEveryTemplate(string key)
+    {
+        using var app = new AdminApp();
+        if (key == "software") await DemoSite.SeedAsync(app);
+        else await DemoSite.ApplyStarterAsync(app, key);
+
+        var html = await app.NewClient().GetStringAsync("/cv");
+
+        Assert.DoesNotContain("ATS", html);
+        Assert.DoesNotContain("<details", html);
+        Assert.DoesNotContain("Rules ", html);
+        Assert.DoesNotContain("quantified", html);
+    }
+
+    [Fact]
+    public void NothingInTheApp_ReadsTheCommittedReport_OrNamesItsProvider()
+    {
+        var src = System.IO.Path.GetFullPath(System.IO.Path.Combine(TemplateDirs.Web, ".."));
+        var offenders = new[] { System.IO.Path.Combine(src, "Portfolio.Web"), System.IO.Path.Combine(src, "Portfolio.Data") }
+            .SelectMany(d => Directory.EnumerateFiles(d, "*.*", SearchOption.AllDirectories))
+            .Where(f => !f.Contains($"{System.IO.Path.DirectorySeparatorChar}bin{System.IO.Path.DirectorySeparatorChar}") && !f.Contains($"{System.IO.Path.DirectorySeparatorChar}obj{System.IO.Path.DirectorySeparatorChar}"))
+            .Where(f => f.EndsWith(".cs") || f.EndsWith(".cshtml") || f.EndsWith(".csproj") || f.EndsWith(".json"))
+            .Where(f => File.ReadAllText(f).Contains("CvAtsReportProvider") || File.ReadAllText(f).Contains("ats-report.json"))
+            .ToList();
+
+        Assert.Empty(offenders);
+        Assert.False(File.Exists(System.IO.Path.Combine(src, "Portfolio.Data", "Seed", "ats-report.json")));
     }
 }
