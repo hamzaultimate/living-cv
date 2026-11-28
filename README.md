@@ -26,8 +26,9 @@ testable the moment you run it. Swap in your own details to make it yours.
 - Pages: Home, About, Experience, **Work** (case studies with image galleries + lightbox),
   Skills, **Certifications** (badge grid + branded issuer cards), **Blog** (Markdown, drafts,
   share buttons), Talks (YouTube embeds), **CV** (HTML + generated **PDF**), Contact
-- **CV ATS-readiness badge** — 8 deterministic checks (contact info, quantified impact, date
-  consistency, etc.) scored offline by a console tool, no runtime API calls or keys
+- **CV check** — an owner-only admin page (Tools > CV check) that scores your CV on 8 deterministic
+  ATS-readiness checks (contact info, quantified impact, date consistency, etc.) from your own
+  content, with links to fix each one; no API calls or keys
 - `og.png` share image, `sitemap.xml`, `robots.txt`, and schema.org JSON-LD (`Person`,
   `WebSite`, `BreadcrumbList`, `CreativeWork`, `BlogPosting`) — all generated
 - Optional **GA4 analytics** via `Site.GoogleAnalyticsId` — omitted entirely when unset, and
@@ -132,9 +133,9 @@ To enable GA4 analytics, set `Site:GoogleAnalyticsId` to your Measurement ID (`G
 leave it blank to ship with no analytics script at all. See
 [docs/seo-analytics.md](docs/seo-analytics.md) for how structured data and analytics are wired up.
 
-The `/cv` page's ATS score badge is generated offline, not on every request — after editing CV
-content, regenerate it with `dotnet run --project tools/CvAtsReview` and commit the updated
-`ats-report.json`. See [docs/cv-ats-scoring.md](docs/cv-ats-scoring.md) for how the scoring works.
+Your CV's ATS score is computed from your own content each time you open **Admin > Tools > CV
+check**; visitors never see it. See [docs/cv-ats-scoring.md](docs/cv-ats-scoring.md) for how the
+scoring works.
 
 ## Build & publish
 
@@ -165,10 +166,9 @@ src/Portfolio.Web/                ASP.NET Core Razor Pages app
   appsettings.json                Default site identity and public content
 src/Portfolio.Data/               EF Core entities, migrations, and JSON seed data
   Seed/                           Seed content (edit these to change the site)
-  Seed/ats-report.json            Generated CV ATS-readiness report (see docs/cv-ats-scoring.md)
   Seeding/PortfolioSeeder.cs      Seeder (seed-if-empty, or authoritative upsert-by-natural-key)
 tests/Portfolio.Web.Tests/        Unit tests
-tools/CvAtsReview/                Offline console tool that regenerates ats-report.json
+tools/CvAtsReview/                Maintainers' offline ATS review tool (optional Claude review)
 docs/                             Notes, design system, and onboarding guides
 ```
 
