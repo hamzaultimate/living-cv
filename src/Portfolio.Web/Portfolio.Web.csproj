@@ -14,6 +14,8 @@
     <Content Update="Templates\**\*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <!-- Template thumbnails (preview.png) are read from disk by the wizard, never served as static files. -->
     <Content Include="Templates\**\preview.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- Fonts for the PDF CV and the share image. QuestPDF reads only fonts it is given (no system fonts) and scans the application folder for them. -->
+    <Content Include="Assets\Fonts\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

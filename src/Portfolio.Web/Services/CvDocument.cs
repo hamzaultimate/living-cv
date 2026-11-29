@@ -18,7 +18,8 @@ public record CvData(
     string? Website = null,
     CvHeadings? Headings = null,
     IReadOnlyList<string>? SectionOrder = null,
-    string? Accent = null);
+    string? Accent = null,
+    CvPdfStyle? Style = null);
 
 /// <summary>Section headings and certification status words on the CV; the template supplies them.</summary>
 public record CvHeadings(string Experience, string Skills, string Projects, string Certifications, string Earned, string InProgress, string Planned)
@@ -34,7 +35,8 @@ public record CvHeadings(string Experience, string Skills, string Projects, stri
     };
 }
 
-/// <summary>Print-friendly CV rendered with QuestPDF (light background). The accent and the order of the sections come from <see cref="CvData"/>.</summary>
+/// <summary>Print-friendly CV rendered with QuestPDF (light background). The accent and the order of the sections come from <see cref="CvData"/>;
+/// the header, type scale, heading treatment, impact marker and contacts layout from its <see cref="CvPdfStyle"/>.</summary>
 public class CvDocument : IDocument
 {
     private const string Ink = "#1A1A1A";
@@ -51,6 +53,9 @@ public class CvDocument : IDocument
     /// <summary>Print colour of this CV; the blue it always had when the data names none.</summary>
     private string Accent => _d.Accent ?? CvSections.DefaultAccent;
 
+    /// <summary>The look of this CV; today's when the data names none.</summary>
+    private CvPdfStyle St => _d.Style ?? CvPdfStyle.Showcase;
+
     public DocumentMetadata GetMetadata() => new() { Title = $"{_d.Name} — CV" };
 
     public void Compose(IDocumentContainer container)
@@ -59,31 +64,39 @@ public class CvDocument : IDocument
         {
             page.Size(PageSizes.A4);
             page.Margin(1.4f, Unit.Centimetre);
-            page.DefaultTextStyle(x => x.FontSize(10).FontColor(Ink).FontFamily("Arial"));
+            page.DefaultTextStyle(x => x.FontSize(St.Size(10)).FontColor(Ink).FontFamily(PdfFonts.Body, PdfFonts.Symbols));
 
             page.Header().Element(Header);
             page.Content().Element(Body);
             var footer = (_d.Website ?? "").Replace("https://", "").Replace("http://", "").TrimEnd('/');
             if (!string.IsNullOrWhiteSpace(footer))
                 page.Footer().PaddingTop(6).AlignCenter()
-                    .Text(footer).FontSize(8).FontColor(Accent);
+                    .Text(footer).FontSize(St.Size(8)).FontColor(Accent);
         });
     }
 
     private void Header(IContainer c) => c.Column(col =>
     {
-        col.Item().Text(_d.Name).FontSize(22).Bold().FontColor(Ink);
-        col.Item().Text(_d.Title).FontSize(11).FontColor(Accent);
+        var banded = St.Header == CvHeader.Banded;
+        if (banded) col.Item().Height(6).Background(Accent);
+        col.Item().PaddingTop(banded ? 8 : 0).Text(_d.Name).FontSize(St.Size(22)).Bold().FontColor(Ink);
+        col.Item().Text(_d.Title).FontSize(St.Size(11)).FontColor(Accent);
         if (_d.Contacts.Count > 0)
-            col.Item().PaddingTop(3).Text(string.Join("   ·   ", _d.Contacts)).FontSize(9).FontColor(Muted);
-        col.Item().PaddingTop(8).LineHorizontal(1).LineColor(Accent);
+        {
+            if (St.Contacts == CvContacts.Line)
+                col.Item().PaddingTop(3).Text(string.Join("   ·   ", _d.Contacts)).FontSize(St.Size(9)).FontColor(Muted);
+            else
+                foreach (var contact in _d.Contacts)
+                    col.Item().PaddingTop(1).Text(contact).FontSize(St.Size(9)).FontColor(Muted);
+        }
+        col.Item().PaddingTop(8).LineHorizontal(banded ? 2 : 1).LineColor(Accent);
     });
 
     private void Body(IContainer c) => c.PaddingTop(10).Column(col =>
     {
-        col.Spacing(12);
+        col.Spacing(St.SectionGap);
 
-        col.Item().Text(_d.Summary).FontSize(10.5f).FontColor(Muted);
+        col.Item().Text(_d.Summary).FontSize(St.Size(10.5f)).FontColor(Muted);
 
         foreach (var key in _d.SectionOrder ?? CvSections.Default)
         {
@@ -113,12 +126,12 @@ public class CvDocument : IDocument
                         t.Span($"  —  {r.Title}").FontColor(Muted);
                     });
                     row.ConstantItem(130).AlignRight()
-                        .Text($"{r.Start} – {(r.Current ? "present" : r.End)}").FontSize(9).FontColor("#888");
+                        .Text($"{r.Start} – {(r.Current ? "present" : r.End)}").FontSize(St.Size(9)).FontColor("#888");
                 });
                 if (!string.IsNullOrWhiteSpace(r.Summary))
-                    e.Item().PaddingTop(1).Text(r.Summary).FontSize(9.5f).FontColor(Muted);
+                    e.Item().PaddingTop(1).Text(r.Summary).FontSize(St.Size(9.5f)).FontColor(Muted);
                 foreach (var h in r.Highlights)
-                    e.Item().Text($"▸  {h}").FontSize(9.5f).FontColor(Muted);
+                    e.Item().Text($"{St.Marker}  {h}").FontSize(St.Size(9.5f)).FontColor(Muted);
             });
         }
     }
@@ -132,7 +145,7 @@ public class CvDocument : IDocument
             col.Item().Text(t =>
             {
                 t.Span($"{g.Key}:  ").Bold().FontColor(Accent);
-                t.Span(string.Join(", ", g.Select(s => s.Name))).FontSize(9.5f);
+                t.Span(string.Join(", ", g.Select(s => s.Name))).FontSize(St.Size(9.5f));
             });
         }
     }
@@ -146,9 +159,9 @@ public class CvDocument : IDocument
             col.Item().Column(pc =>
             {
                 pc.Item().Text(p.Title).Bold();
-                pc.Item().Text(p.Summary).FontSize(9.5f).FontColor(Muted);
+                pc.Item().Text(p.Summary).FontSize(St.Size(9.5f)).FontColor(Muted);
                 if (p.Impact.Count > 0)
-                    pc.Item().Text($"▸  {string.Join("   ·   ", p.Impact)}").FontSize(9).FontColor(Accent);
+                    pc.Item().Text($"{St.Marker}  {string.Join("   ·   ", p.Impact)}").FontSize(St.Size(9)).FontColor(Accent);
             });
         }
     }
@@ -161,14 +174,28 @@ public class CvDocument : IDocument
         {
             col.Item().Text(t =>
             {
-                t.Span(cert.Name).FontSize(9.5f);
-                t.Span($"  —  {cert.Issuer} ({_h.StatusWord(cert.Status)})").FontSize(9).FontColor("#888");
+                t.Span(cert.Name).FontSize(St.Size(9.5f));
+                t.Span($"  —  {cert.Issuer} ({_h.StatusWord(cert.Status)})").FontSize(St.Size(9)).FontColor("#888");
             });
         }
     }
 
-    /// <summary>The heading as the template wrote it, so the PDF and the HTML agree.</summary>
-    private void SectionTitle(IContainer c, string title) =>
-        c.PaddingTop(6).BorderBottom(1).BorderColor("#DDDDDD").PaddingBottom(2)
-            .Text(title).FontSize(11).Bold().FontColor(Accent);
+    /// <summary>The heading as the template wrote it, so the PDF and the HTML agree, drawn the way the preset says.</summary>
+    private void SectionTitle(IContainer c, string title)
+    {
+        switch (St.Heading)
+        {
+            case CvHeading.Block:
+                c.PaddingTop(6).Background(Accent).PaddingVertical(2).PaddingHorizontal(5)
+                    .Text(title).FontSize(St.Size(11)).Bold().FontColor(Colors.White);
+                break;
+            case CvHeading.Plain:
+                c.PaddingTop(8).Text(title).FontSize(St.Size(12)).Bold().FontColor(Accent);
+                break;
+            default:
+                c.PaddingTop(6).BorderBottom(1).BorderColor("#DDDDDD").PaddingBottom(2)
+                    .Text(title).FontSize(St.Size(11)).Bold().FontColor(Accent);
+                break;
+        }
+    }
 }

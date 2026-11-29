@@ -17,11 +17,11 @@ public static class OgImage
                 page.Content().Background("#0B0F14").PaddingHorizontal(80).PaddingVertical(70).Column(col =>
                 {
                     if (!string.IsNullOrWhiteSpace(domainLabel))
-                        col.Item().Text(domainLabel).FontFamily("Arial").FontSize(20).FontColor("#60A5FA");
-                    col.Item().PaddingTop(150).Text(name).FontFamily("Arial").FontSize(66).Bold().FontColor("#E6EDF3");
-                    col.Item().PaddingTop(14).Text(title).FontFamily("Arial").FontSize(30).FontColor("#8896A5");
+                        col.Item().Text(domainLabel).FontFamily(PdfFonts.Body).FontSize(20).FontColor("#60A5FA");
+                    col.Item().PaddingTop(150).Text(name).FontFamily(PdfFonts.Body).FontSize(66).Bold().FontColor("#E6EDF3");
+                    col.Item().PaddingTop(14).Text(title).FontFamily(PdfFonts.Body).FontSize(30).FontColor("#8896A5");
                     if (!string.IsNullOrWhiteSpace(tagline))
-                        col.Item().PaddingTop(40).Text(tagline).FontFamily("Arial").FontSize(22).FontColor("#93C5FD");
+                        col.Item().PaddingTop(40).Text(tagline).FontFamily(PdfFonts.Body).FontSize(22).FontColor("#93C5FD");
                 });
             });
         }).GenerateImages(new ImageGenerationSettings { ImageFormat = ImageFormat.Png, RasterDpi = 72 });

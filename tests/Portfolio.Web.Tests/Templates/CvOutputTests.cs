@@ -19,13 +19,13 @@ public class CvOutputTests
     static CvOutputTests()
     {
         QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
-        QuestPDF.Settings.ThrowOnMissingFontFamilies = false; // as AdminApp does
+        PdfFonts.Configure();
     }
 
     // ---------------------------------------------------------------- /cv (HTML)
 
     /// <summary>The template's sample content. Software has no starter file (its content is the demo persona in the seed), so it is seeded instead.</summary>
-    private static async Task ApplyContentAsync(AdminApp app, string key)
+    internal static async Task ApplyContentAsync(AdminApp app, string key)
     {
         if (key == "software") await DemoSite.SeedAsync(app);
         else await DemoSite.ApplyStarterAsync(app, key);
@@ -110,6 +110,129 @@ public class CvOutputTests
     private static string Mask(byte[] pdf) => Regex.Replace(Encoding.Latin1.GetString(pdf), @"D:\d{14}[^)]*\)", "D:X)");
 
     private static string Pdf(CvData data) => Mask(new CvDocument(data).GeneratePdf());
+
+    /// <summary>Full content: highlight lines and impact lines, which print the "▸" marker that a host without the right fonts cannot draw.</summary>
+    internal static CvData FullData(CvPdfStyle? style = null, string? accent = null) => Data(accent: accent) with
+    {
+        Contacts = new[] { "casey@owner.example", "+44 20 7946 0000" },
+        Experience = new List<Experience>
+        {
+            new() { Company = "Example Co", Title = "Lead", Start = "2020", End = "2024", Summary = "Ran the place.", Highlights = new List<string> { "Cut costs by 20% in a year" } },
+        },
+        Projects = new List<Project>
+        {
+            new() { Title = "Rota", Slug = "rota", Summary = "A rota.", Impact = new List<string> { "9 sites", "40% faster" } },
+        },
+        Style = style,
+    };
+
+    [Fact]
+    public void ThePdf_WithNoStyle_IsThePdfOfTheShowcasePreset()
+    {
+        Assert.Equal(Pdf(FullData(CvPdfStyle.Showcase)), Pdf(FullData()));
+    }
+
+    [Fact]
+    public void ThePdfs_OfTheFourArchetypes_AreAllDifferent_ForTheSameContent()
+    {
+        var pdfs = new[] { CvPdfStyle.Showcase, CvPdfStyle.Credentials, CvPdfStyle.Gallery, CvPdfStyle.Results }
+            .Select(s => Pdf(FullData(s))).ToList();
+
+        Assert.Equal(4, pdfs.Distinct().Count());
+    }
+
+    [Fact]
+    public void EveryParameterOfTheStyle_ChangesThePdf()
+    {
+        var baseline = Pdf(FullData(CvPdfStyle.Showcase));
+        var variants = new Dictionary<string, CvPdfStyle>
+        {
+            ["header"] = CvPdfStyle.Showcase with { Header = CvHeader.Banded },
+            ["scale compact"] = CvPdfStyle.Showcase with { Scale = CvScale.Compact },
+            ["scale airy"] = CvPdfStyle.Showcase with { Scale = CvScale.Airy },
+            ["heading plain"] = CvPdfStyle.Showcase with { Heading = CvHeading.Plain },
+            ["heading block"] = CvPdfStyle.Showcase with { Heading = CvHeading.Block },
+            ["marker dot"] = CvPdfStyle.Showcase with { Marker = "•" },
+            ["marker dash"] = CvPdfStyle.Showcase with { Marker = "–" },
+            ["contacts stacked"] = CvPdfStyle.Showcase with { Contacts = CvContacts.Stacked },
+        };
+
+        foreach (var (name, style) in variants)
+            Assert.True(baseline != Pdf(FullData(style)), $"{name} does not change the PDF"); // a parameter the renderer ignores would pass here as equal
+    }
+
+    [Fact]
+    public void EveryPreset_StillFollowsTheSectionOrder_AndTheAccent()
+    {
+        foreach (var style in new[] { CvPdfStyle.Showcase, CvPdfStyle.Credentials, CvPdfStyle.Gallery, CvPdfStyle.Results })
+        {
+            var a = FullData(style, "#115e59") with { SectionOrder = new[] { "experience", "projects" } };
+            var b = a with { SectionOrder = new[] { "projects", "experience" } };
+            Assert.NotEqual(Pdf(a), Pdf(b));
+            Assert.NotEqual(Pdf(a), Pdf(a with { Accent = "#92400e" }));
+        }
+    }
+
+    [Fact]
+    public void TheShareImage_RendersWithTheBundledFont()
+    {
+        var png = OgImage.Generate("Casey Morgan", "Specialist", "OWNER.EXAMPLE", "A short tagline");
+
+        Assert.True(png.Length > 1000);
+        Assert.Equal(new byte[] { 0x89, (byte)'P', (byte)'N', (byte)'G' }, png[..4]);
+    }
+
+    [Theory]
+    [MemberData(nameof(TemplateOnboardingManifestTests.ShippedKeys), MemberType = typeof(TemplateOnboardingManifestTests))]
+    public async Task TheServedPdf_RendersForEveryTemplate_WithItsSampleContent(string key)
+    {
+        using var app = new AdminApp();
+        await ApplyContentAsync(app, key);
+
+        var response = await app.NewClient().GetAsync("/cv.pdf");
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("%PDF", Encoding.Latin1.GetString(bytes, 0, 4));
+    }
+
+    private static string TextOf(byte[] pdf)
+    {
+        using var doc = UglyToad.PdfPig.PdfDocument.Open(pdf);
+        return string.Join("\n", doc.GetPages().Select(p => p.Text));
+    }
+
+    /// <summary>One template per archetype: showcase, credentials, gallery, results.</summary>
+    [Theory]
+    [InlineData("software")]
+    [InlineData("healthcare")]
+    [InlineData("design-ux")]
+    [InlineData("finance-accounting")]
+    public async Task TheServedPdfText_ListsTheTemplatesHeadingsInOrder(string key)
+    {
+        using var app = new AdminApp();
+        await ApplyContentAsync(app, key);
+        var cv = new TemplateCatalog(TemplatesDir).Get(key).Copy.Cv;
+
+        var text = TextOf(await app.NewClient().GetByteArrayAsync("/cv.pdf"));
+
+        // Each heading must be found at or after the previous one: the sections come out in the template's order, as real text.
+        var from = 0;
+        foreach (var section in CvManifestTests.Expected[key].Order)
+        {
+            var heading = HeadingOf(cv, section);
+            var at = text.IndexOf(heading, from, StringComparison.Ordinal);
+            Assert.True(at >= 0, $"{key}: '{heading}' not found in the PDF text after position {from}.");
+            from = at + heading.Length;
+        }
+    }
+
+    [Fact]
+    public void ThePdfText_HoldsTheImpactMarkerAsText_ForEveryPreset()
+    {
+        foreach (var style in new[] { CvPdfStyle.Showcase, CvPdfStyle.Credentials, CvPdfStyle.Gallery, CvPdfStyle.Results })
+            Assert.Contains($"{style.Marker}  9 sites", TextOf(new CvDocument(FullData(style)).GeneratePdf()).Replace(' ', ' '));
+    }
 
     [Fact]
     public void ThePdf_WithNoOrderAndNoAccent_IsThePdfOfTodaysDefaults()

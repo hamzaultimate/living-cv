@@ -10,13 +10,6 @@ public class PublicRouteSmokeTests : IClassFixture<PublicRouteSmokeTests.NoDatab
 {
     public class NoDatabaseFactory : WebApplicationFactory<Program>
     {
-        public NoDatabaseFactory()
-        {
-            // The PDF and OG layouts name Arial; hosts without it (e.g. Linux CI images) should
-            // fall back to another font rather than fail the render.
-            QuestPDF.Settings.ThrowOnMissingFontFamilies = false;
-        }
-
         protected override void ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder) =>
             builder.ConfigureAppConfiguration((_, config) =>
                 config.AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:Default"] = "" }));
