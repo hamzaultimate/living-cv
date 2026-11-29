@@ -88,9 +88,9 @@ twice, or replaying the request, changes nothing the second time.
 On the first run, publishing replaces the placeholder profile that came from the `Site` section of
 `appsettings.json` (hero text, metrics, About text, links, phone) with your answers: the metrics and the About page start
 with your summary only, and you fill in the rest at `/admin/profile/metrics` and `/admin/profile/about`. A part you have
-already edited there before you publish is kept as you wrote it: only the parts that are still the placeholder are replaced. If you edited the `Site` section before the first run and want to keep those values,
+already edited there before you publish is kept as you wrote it: only the parts that are still the placeholder are replaced. (Advanced, for forks that ship their own `Site` section: if you edited the `Site` section before the first run and want to keep those values,
 choose **Skip setup** instead. Skipping keeps the placeholder profile exactly as it is and loads the demo content into
-any empty table, which is what a new install did before the wizard existed.
+any empty table, which is what a new install did before the wizard existed.)
 
 **Sample content never overwrites or deletes anything.** It is added only to tables that have no rows at all; a table
 that already has content is left exactly as it is, and the review step says which ones. For Software & IT the sample
@@ -421,7 +421,7 @@ To apply edited seed files and the `Site` section to an existing database, set `
 - table rows are added, updated and removed to match the seed files, and
 - the stored profile is overwritten from the `Site` section on its first read.
 
-**This discards what you did in the admin:** edits to the profile and its hero, metrics and About pages, the section settings (shown, hidden, renamed and reordered sections), and any entry you added or changed in the browser that is not in the files. It also replaces the photo URL, leaving an uploaded photo file in the uploads folder with nothing pointing at it. Do not turn it on for a site you edit in the browser. For a one-off load of a file, use the import at `/admin/transfer`, which only adds and updates and never deletes.
+**This discards what you did in the admin:** edits to the profile and its hero, metrics and About pages, the section settings (shown, hidden, renamed and reordered sections), and any entry you added or changed in the browser that is not in the files. It also replaces the photo URL, leaving an uploaded photo file in the uploads folder with nothing pointing at it. Do not turn it on for a site you edit in the browser. To load a one-off export file instead (the kind `/admin/transfer` downloads), use the import at `/admin/transfer`, which only adds and updates and never deletes.
 
 ### Images
 
