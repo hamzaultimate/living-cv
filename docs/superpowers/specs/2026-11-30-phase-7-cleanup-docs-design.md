@@ -1,8 +1,8 @@
 # Cleanup, docs and accessibility pass (Phase 7): design
 
-Date: 2026-11-30. Branch: `feature/phase-7-cleanup-docs`, based on `origin/develop` at `a6dc2af` (Phase 6c merged).
-Roadmap: `docs/templates-and-onboarding-plan.md`, "Phase 7: Cleanup and docs". Phase 6d (`/og.png` per template, PR #64) is open and independent:
-this phase does not touch the share image. Both edit the plan doc, so whichever merges second resolves a docs-only conflict.
+Date: 2026-11-30. Branch: `feature/phase-7-cleanup-docs`, based on `origin/develop` at `af9779d` (Phase 6d merged).
+Roadmap: `docs/templates-and-onboarding-plan.md`, "Phase 7: Cleanup and docs". Phase 6d (`/og.png` per template, PR #64) merged while this
+spec was being written; this phase does not touch the share image.
 
 ## Goal
 
@@ -133,4 +133,3 @@ Nothing is pushed or merged without the owner's say-so.
 | A doc rewrite states something the code no longer does | Each changed claim is checked against the code or the running app; unverified claims are removed |
 | An accessibility fix changes Software's public output | The parity snapshots run unedited; a deliberate change is its own commit with the diff shown |
 | The audit tools do not run on this host | Recorded plainly; the pass continues with the driven browser and says what was not measured |
-| 6d and Phase 7 both edit the plan doc | Docs-only conflict, resolved by whichever merges second |
