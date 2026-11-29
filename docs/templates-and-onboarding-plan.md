@@ -1036,11 +1036,98 @@ site (Education template, "Add sample content for school teacher", Publish). Bot
     tests (2906 passed, the same 2 failed). Use `git -c core.autocrlf=false -c core.eol=lf archive HEAD | tar -x -C <dir>`. The plan's Task 6 recipe was corrected.
 12. No real SQL Server migration was run, because none was added; the browser pass did use SQL Server LocalDB.
 
-### Phase 7: Cleanup and docs
-- Update README, `new-user-guide.md`, `CONTRIBUTING.md` (the "no content in Razor pages" rule
-  becomes "no content outside templates and the DB").
-- Remove dead config paths, publish a "Deploying with persistent uploads" guide.
-- Accessibility and Lighthouse pass across all templates.
+#### Phase 7: cleanup, docs and the accessibility pass (done, pending independent review)
+
+Spec: `docs/superpowers/specs/2026-11-30-phase-7-cleanup-docs-design.md`. Plan: `docs/superpowers/plans/2026-11-30-phase-7-cleanup-docs.md`.
+Branch `feature/phase-7-cleanup-docs`, based on `origin/develop` at af9779d (Phase 6d merged). Nothing is pushed.
+
+**What changed.**
+- `docs/deploying-with-persistent-uploads.md` (new): the one place that says what a deploy must keep (the uploads folder, the database, the sign-in keys, the setup key) and what it must not replace.
+- `README.md`: the setup path is `/setup` and the admin, not editing config files; the seed files are not a read-time fallback; the uploads advice is said once and links the deploy guide.
+- `docs/new-user-guide.md`: the owner's path comes first; file-based content management is an advanced section; the import takes an export file; the Skip-setup note about the Site section is marked advanced; the uploads advice moved to the deploy guide.
+- `CONTRIBUTING.md`: the rule is "no content outside templates and the DB"; `Seed:Mode=Authoritative` is described as destructive (it discards edits made in the admin).
+- `src/Portfolio.Web/appsettings.json`: comments only, no key or value changed. The `Site` comment (the demo persona and starting point), the two `Site` photo and analytics comments, `Uploads:Path` and `Seed:Mode` say what the code does.
+- The three accessibility fixes (see Fixes) in `Styles/app.css`, `Styles/themes/design-ux.css`, `Pages/Projects.cshtml`, `Pages/About.cshtml` and the rebuilt `wwwroot/css/app.css`, with new tests in `PublicAccessibilityTests` and `ThemeStylesheetTests` and one regenerated Software snapshot.
+- This file: the headings of Phases 6a to 6c now say "merged in #61", "#62" and "#63", and this record.
+
+**Audit method.** Lighthouse 12.8.2 (13.x needs Node 22), axe-core 4.14.1, Chrome 158.0.8127.38, Node 20.19.1, with Playwright driving Chrome. The app ran in `Development` at `https://localhost:7239`, built in Release, on a throwaway SQL Server LocalDB database per template
+(`PortfolioAudit_<key>`, dropped before each run). Each template was published through the real wizard (create the owner at `/setup`, pick the template, name "Casey Morgan", "Add sample content", Publish), then six pages were audited as a signed-out visitor:
+`/`, `/projects`, the first case study, `/about`, `/experience`, `/contact`. Lighthouse ran its accessibility, SEO, best-practices and performance categories with its default settings on all six pages. axe-core ran the WCAG 2.0 and 2.1 A and AA rule sets plus the best-practice rules on the same six pages,
+once in the light theme and once in the dark theme (set through the stored theme value). The keyboard check ran on the home page of each template: the first Tab stop is "Skip to content", every Tab stop has a visible focus indicator (outline or shadow), and the theme button toggles `aria-pressed`.
+
+**Results.** "Before" is the code before the fixes, "after" is `5d78e2a`; each number is the lowest of the six pages of that template. On every template, in both runs: Lighthouse accessibility 100, SEO 100, best practices 100, 0 Lighthouse accessibility failures, keyboard check ok.
+The columns that moved are performance and the number of axe rules failing in light and dark mode. Performance is measured on localhost on a development machine and is indicative only.
+
+| Template | Perf before / after | axe rules failing, light/dark, before | after | The rules found before |
+|---|---|---|---|---|
+| software | 99 / 99 | 3 / 2 | 0 / 0 | color-contrast (light), label-content-name-mismatch, empty-heading |
+| data-analytics | 100 / 100 | 2 / 2 | 0 / 0 | label-content-name-mismatch, empty-heading |
+| product-management | 100 / 100 | 2 / 2 | 0 / 0 | label-content-name-mismatch, empty-heading |
+| healthcare | 97 / 100 | 1 / 1 | 0 / 0 | empty-heading |
+| education | 100 / 100 | 2 / 2 | 0 / 0 | label-content-name-mismatch, empty-heading |
+| design-ux | 100 / 100 | 2 / 1 | 0 / 0 | color-contrast (light), empty-heading |
+| photography-film | 100 / 100 | 1 / 1 | 0 / 0 | empty-heading |
+| marketing-content | 100 / 100 | 1 / 1 | 0 / 0 | empty-heading |
+| sales-bd | 98 / 100 | 1 / 1 | 0 / 0 | empty-heading |
+| finance-accounting | 100 / 100 | 1 / 1 | 0 / 0 | empty-heading |
+
+Lighthouse accessibility was already 100 before the fixes, so its score hid all three problems; axe found them. By rule, before: color-contrast on 2 templates (all six pages, light mode only), label-content-name-mismatch on 4 (`/projects`), empty-heading on all 10 (`/about`).
+After: no axe rule fails on any of the 60 pages in either theme. The raw before and after data are scratch files and are not committed.
+
+**Fixes.** Each rule, the files, the test that fails without the fix, and the templates it touches:
+
+| Rule | Files | Test | Templates |
+|---|---|---|---|
+| color-contrast | `Styles/app.css` (base light `--c-accent` 37 99 235 to 32 90 225), `Styles/themes/design-ux.css` (light `--c-accent` 190 63 10 to 180 58 9), `Pages/Projects.cshtml` (proof links `text-accent/80` to `text-accent hover:text-accent-strong`), `wwwroot/css/app.css` (rebuilt from an LF export), `Snapshots/software/projects.html` (the proof-link class) | `ThemeStylesheetTests.AccentText_OnTheAccentTint_MeetsBodyTextContrast`, `ThemeStylesheetTests.NoPublicPage_SetsTextInATranslucentAccent`; the re-audit shows no color-contrast | software and design-ux in light mode (the token is per template; the proof-link class is in the shared work page, which the showcase and credentials layouts use) |
+| label-content-name-mismatch | `Pages/Projects.cshtml` (the cover button's `aria-label` ends with the "1 / N" counter it shows), `Snapshots/software/projects.html` (two aria-labels) | `PublicAccessibilityTests.EveryCoverButtonOnTheWorkPage_HasItsVisibleTextInItsAccessibleName` | audited on software, data-analytics, education, product-management; the same shared work page also serves healthcare |
+| empty-heading | `Pages/About.cshtml` (with no headline the "About" label is the h1; with a headline it is unchanged) | `PublicAccessibilityTests.TheAboutPage_HasExactlyOneHeadingOfLevelOne_AndItIsNotEmpty` | all ten |
+
+Each new test was run before its fix and failed (the theme stylesheet class 2 of 11, the cover-button test 4 of 4 cases, the About test 10 of 10 cases); a later test (`6f1b87e`) covers the About page when it does have a headline.
+The fixes changed Software's public output on purpose, in two places only: the projects page snapshot (`tests/Portfolio.Web.Tests/Snapshots/software/projects.html`, 2 lines in each of `d69ca0a` and `3651e86`) and Software's light accent token (37 99 235 to 32 90 225).
+The Software `about.html` snapshot is unchanged.
+
+**Run.** Verified on `4843d18` (every commit but this record), on Windows with `core.autocrlf=true`.
+- `dotnet build Portfolio.slnx -p:TailwindRequired=true`: 0 warnings, 0 errors.
+- `dotnet test Portfolio.slnx --filter "FullyQualifiedName!~ImageProcessorTests" --no-build`: **3029 run, 3027 passed, 2 failed, 0 skipped** (8 m 49 s). The two failures are the known CRLF-only ones, `SoftwareParityTests.DemoPersona_RendersByteForByteLikeTheSnapshots` and
+  `OnboardingAccessibilityAccentTests.WithNoAccentPicked_ThePublicPageHasNoAccentOverride`. `ImageProcessorTests` was excluded on purpose (it crashes the test host on this machine, Phase 6b known gap 9), so these totals are not the whole suite.
+- LF export of `4843d18` (`git -c core.autocrlf=false -c core.eol=lf archive HEAD | tar -x`), built with `-p:TailwindRequired=true`: 0 warnings, 0 errors. On it, `SoftwareParityTests` and `OnboardingAccessibilityAccentTests` together: 21 run, 21 passed, 0 failed, so both known failures pass there.
+  The full suite was not repeated on the export.
+- The committed `wwwroot/css/app.css` equals the stylesheet the LF build produced (`cmp` reports no difference), which is what CI's `git diff --exit-code` on that file checks.
+- Docs: the link check over `README.md`, `CONTRIBUTING.md`, `docs/new-user-guide.md`, `docs/deploying-with-persistent-uploads.md` and this file (links under `../../labels/` ignored) found no broken link; the Task 1 baseline before any edit was 30 links in 9 files, none broken.
+  The check that `appsettings.json` differs from `develop` only in `//` comment keys passed.
+- The ten scratch databases were dropped and no audit app process was left running.
+- Not run: a real SQL Server migration (this phase adds none). The independent review is pending; a Review line follows it.
+
+**Deviations from the plan.**
+- (a) The deploy guide does not say the artifact is built "from a fresh checkout". The pipeline uses a self-hosted pool with no checkout or clean step, and the repo only shows that `App_Data/` is git-ignored and that the project file declares no content item for it.
+- (b) The plan said the seed JSON files are a read-time fallback. They are not: only the `Site` section is the fallback when the database cannot be read, and the seed files only fill an empty database. README and CONTRIBUTING say so.
+- (c) The plan's README text stated the uploads advice twice. It is now stated once (the README Build & publish paragraph and the deploy guide), as the spec's acceptance criterion asks.
+- (d) In `appsettings.json` the Authoritative comment says the `Site` section overwrites the stored profile on its first read after each start (`SiteProfileProvider.LoadOrCreateAsync`), not "at every start".
+- (e) The fixes changed Software's public output on purpose (see Fixes): the `projects.html` snapshot and its light accent token; `about.html` is unchanged.
+
+**Design choices** (not defects).
+- With no About headline, `/about` shows the existing "About" eyebrow label as its h1 (small, eyebrow-styled) instead of an empty h1.
+- A template's owner-pickable accents that do not reach 4.5:1 on the accent tint are recorded as gaps, not changed (design-ux "coral", data-analytics "orange", marketing-content "cyan"): changing a shipped accent option is a design decision.
+
+**Not looked at.** Screen readers (NVDA, JAWS, VoiceOver); real devices and touch; a social platform's or a search crawler's own view of the pages; right-to-left and CJK text; the pages behind the admin sign-in (the audit covers the public site only);
+hover and focus states beyond the keyboard check (which covers the home page only); any accent an owner can pick (the audit published with no accent picked); an owner's real content (the audit used each template's sample content).
+
+**Known gaps.**
+- Nothing the audit reported is left open: all three rules are fixed. What follows is latent or out of scope.
+- Latent color-contrast: the owner-pickable light accents data-analytics "orange" (`#c2410c`, 4.27:1 on the accent tint over the background), design-ux "coral" (`#be3f0a`, 4.39:1) and marketing-content "cyan" (`#0e7490`, 4.49:1) are under 4.5:1. They are an opt-in in each `template.json`, and the audit published with no accent picked.
+  The new tint test checks the default tokens only.
+- Latent: the accent at 10% over `surface-2` is 4.0 to 4.4:1 in light mode on most templates. No audited page puts `.btn-primary` or the active chip on `surface-2`, so axe found none; the test checks `bg` and `surface`. Fixing it would retune every template's light accent.
+- Latent: the design-ux "coral" light accent (`#be3f0a`) still differs from the new design-ux default (`#b43a09`); the dark values match. A one-line change to the manifest option would align it, but it changes what an owner who picked coral sees.
+- Latent: `.btn-primary:hover` is `bg-accent/20`, and `text-accent` on it is about 4.10 to 4.34:1 on software and design-ux (better than the old 3.71, still under 4.5). axe checks only the resting state.
+- Latent: a video cover on a `/projects` card says "play" in its hover hint while its accessible name says "View ... media". No sample content has a video cover, so neither the audit nor the new test meets it.
+- Test limitation: the translucent-accent check in `ThemeStylesheetTests` skips variant prefixes, so a translucent accent in a hover or focus state would not be caught.
+- The earlier phases' headings (Phase 4, Phase 5 steps) still say "pending independent review"; only 6a to 6c were corrected here.
+- No automated guard or CI job keeps these results true, and the audit harness is scratch tooling that is not committed.
+- Performance numbers are localhost and indicative only. The totals above exclude `ImageProcessorTests`.
+
+### Phase 7: Cleanup and docs (done, pending independent review)
+- Done in Phase 7: README, `new-user-guide.md` and `CONTRIBUTING.md` describe the owner's path (`/setup`, the wizard, the admin) and the rule "no content outside templates and the DB"; file-based content management is an advanced section; `appsettings.json` comments say what the code does; `docs/deploying-with-persistent-uploads.md` is the one place for deployment and uploads advice; an accessibility and Lighthouse pass ran on all ten templates (record below).
+- Not done, by decision: removing `Seed:Mode=Authoritative` (kept, documented as destructive and advanced); a CI accessibility job or any automated guard; the Phase 6d follow-ups (the `/og.png` cold-start cache guard, `IsHex` using `\z`).
 
 ## 5. Risks
 
