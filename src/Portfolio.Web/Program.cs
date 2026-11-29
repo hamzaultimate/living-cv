@@ -218,13 +218,17 @@ app.MapGet("/cv.pdf", async (HttpContext ctx, PortfolioContentService repo, ISit
     return Results.File(bytes, "application/pdf", fileName);
 }).CacheOutput("Generated");
 
-// Generate the Open Graph image from the current site identity.
-app.MapGet("/og.png", async (ISiteProfileProvider profile) =>
+// Generate the Open Graph image from the current site identity, in the look of the saved template's layout archetype.
+// Always the saved template, never an owner preview, because this response is cached for everyone.
+app.MapGet("/og.png", async (ISiteProfileProvider profile, TemplateResolver templates) =>
 {
     var s = await profile.GetAsync();
+    var template = templates.Resolve(s);
+    var style = OgStyle.For(template.Archetype);
+    var accent = style.AccentFor(template.CvAccent, template.Accent?.Dark.Accent);
     var domainLabel = (s.Url ?? "").Replace("https://", "").Replace("http://", "").TrimEnd('/').ToUpperInvariant();
     var tagline = string.Join(" ", new[] { s.Hero.Headline, s.Hero.HeadlineAccent }.Where(x => !string.IsNullOrWhiteSpace(x)));
-    return Results.File(OgImage.Generate(s.OwnerName, s.Role, domainLabel, tagline, OgStyle.Showcase, "#60A5FA"), "image/png");
+    return Results.File(OgImage.Generate(s.OwnerName, s.Role, domainLabel, tagline, style, accent), "image/png");
 }).CacheOutput("Generated");
 
 // Expose sitemap and robots routes for search engines. Blog posts carry a real publish
