@@ -12,7 +12,8 @@ public class PdfFontsTests
     {
         using var face = SKTypeface.FromFile(Path.Combine(PdfFonts.Directory, file));
         Assert.NotNull(face);
-        return text.EnumerateRunes().All(r => face.ContainsGlyph(r.Value));
+        using var font = new SKFont(face);
+        return font.ContainsGlyphs(text);
     }
 
     [Fact]
