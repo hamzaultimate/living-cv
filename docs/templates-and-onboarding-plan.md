@@ -769,7 +769,7 @@ Specific to this change or this step:
 
 **What remains in Phase 5.** Nothing: Education (step 4, item 3) is merged and this step covers item 4, the last item of the list.
 
-#### Phase 6a: CV output per template (done, pending independent review)
+#### Phase 6a: CV output per template (done, merged in #61)
 
 Spec: `docs/superpowers/specs/2026-11-22-cv-output-per-template-design.md`. Plan: `docs/superpowers/plans/2026-11-24-cv-output-per-template.md`.
 Branch `feature/phase-6a-cv-per-template`. The second half of Phase 6 (ATS score computed on save) is Phase 6b.
@@ -839,7 +839,7 @@ available here (`DocumentDrawingException`). The tests turn `ThrowOnMissingFontF
 `/cv.pdf` may fail the same way on any host without Arial (the "PDF font gap" is wider than the missing `▸` glyph and needs its own look). The other six templates' `/cv` pages
 were covered by tests, not by eye, and only Finance & Accounting's HTML was screenshotted.
 
-#### Phase 6c: PDF fonts and per-archetype CV layouts (done, pending independent review)
+#### Phase 6c: PDF fonts and per-archetype CV layouts (done, merged in #63)
 
 Spec: `docs/superpowers/specs/2026-11-29-pdf-fonts-and-layouts-design.md`. Plan: `docs/superpowers/plans/2026-11-29-pdf-fonts-and-layouts.md`.
 Branch `feature/phase-6c-pdf-fonts-layouts`. Recorded before the independent review.
@@ -927,7 +927,7 @@ data; each template's own accent on the cards (the previews use one accent per a
   stored value would need a hook on every path. The offline tool is kept for maintainers and writes to `artifacts/` (git-ignored).
   Nothing else is open in Phase 6: `/og.png` taking the template's look was done in Phase 6d.
 
-#### Phase 6b: owner-only CV check (done, pending independent review)
+#### Phase 6b: owner-only CV check (done, merged in #62)
 
 Spec: `docs/superpowers/specs/2026-11-29-cv-check-design.md`. Plan: `docs/superpowers/plans/2026-11-29-cv-check.md`. Branch `feature/phase-6b-cv-check`
 (based on `origin/develop` at 3118c59). This is the second half of Phase 6: the ATS score now describes the signed-in owner's own CV and nobody else sees it.
