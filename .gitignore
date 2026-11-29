@@ -18,6 +18,7 @@ logs/
 ## but keep tracked tool projects (e.g. tools/CvAtsReview) under version control.
 /tools/*
 !/tools/CvAtsReview/
+!/tools/fonts/
 stdout*.log
 
 ## Visual Studio / Rider / VS Code

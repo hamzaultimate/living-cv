@@ -71,6 +71,7 @@ builder.Services.AddOutputCache(o =>
     }));
 
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+PdfFonts.Configure();
 
 var connectionString = builder.Configuration.GetConnectionString("Default");
 builder.Services.AddDbContext<PortfolioDbContext>(options =>
