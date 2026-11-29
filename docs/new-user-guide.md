@@ -206,7 +206,7 @@ that never used the wizard) the first start-up seeding pass has finished, the ap
 so a restart does not refill a table you emptied. Only `Seed:Mode=Authoritative` still seeds as configured, because you asked
 for the seed files to be the source of truth.
 
-**Backups.** Your content is in the database and your uploaded images are in `Uploads:Path`; back up both (a database
+**Backups.** Your content is in the database and your uploaded images are in `Uploads:Path`; back up both (see [Deploying with persistent uploads](deploying-with-persistent-uploads.md#backups-and-moving-a-site); a database
 backup alone restores the entries but not the images they point at). For a portable copy of the content itself, use the one-file
 export described under [Export and import](#export-and-import-backup-and-moving-between-sites) (it lists the image files it uses, but does not contain them).
 
@@ -318,20 +318,10 @@ anything hidden inside the file is discarded), scaled to at most 1600 px on the 
 a random name and served from `/uploads/<name>`. SVG, GIF and anything that is not a real raster
 image is rejected.
 
-Files are stored in `Uploads:Path`:
-
-| Setting | Meaning |
-|---|---|
-| empty (default) | `App_Data/uploads` under the app folder: outside `wwwroot` and never served as a static asset |
-| relative path | resolved against the app folder |
-| absolute path | used as is (for example `D:\data\portfolio-uploads` or `/var/lib/portfolio/uploads`) |
-
-**Deploying:** the folder must survive deployments. The bundled pipeline uploads over FTPS without
-clearing the target, so the default survives it, but any deploy that replaces the whole site folder
-(a "clean" upload, a container image, a new slot) will delete the photo. In that case set
-`Uploads__Path` to a persistent location outside the deployed folder, and back that folder up.
-The process needs write access to it. The profile stores only the `/uploads/...` URL, so restoring
-the folder restores the photos.
+Files are stored in `Uploads:Path` (by default `App_Data/uploads` under the app folder). That folder has to survive every
+deployment, and a deploy that replaces the whole site folder deletes it. Read
+[Deploying with persistent uploads](deploying-with-persistent-uploads.md) before your first deploy: it covers where the folder
+is, how to move it, the bundled pipeline, and how to check that your photos survive.
 
 Sign-in cookies and anti-forgery tokens are encrypted with ASP.NET Core Data Protection keys. If the
 host does not keep those keys across restarts you will simply be asked to sign in again; configure a
@@ -357,18 +347,13 @@ The app is designed so you can make it your own without editing code.
 
 ### Identity and copy
 
-Edit the `Site` section in [src/Portfolio.Web/appsettings.json](../src/Portfolio.Web/appsettings.json) to change:
+Your name, role, summary, contact links, home page introduction, metrics, About page and photo are entered in the browser: in the setup wizard first, then at `/admin/profile` (and its hero, metrics and About pages) and `/admin/photo`. See "Claim the site and use the admin" above.
 
-- your name and role
-- the hero copy and summary
-- links such as GitHub, LinkedIn, and email
-- the profile photo URL
-
-These values are the defaults for the site profile. With a database, they are copied into a profile row on first run and that row is used afterwards; edit the `Site` section before the first run, or set `Seed:Mode=Authoritative` to re-apply it on every start. Be careful with that second option once you use `/admin`: Authoritative overwrites the stored profile from the config on the first read after each start, which discards edits made in `/admin/profile`, its hero, metrics and About pages and the section settings (shown, hidden, renamed and reordered sections), and it replaces the photo URL, leaving an uploaded photo file in the uploads folder with nothing pointing at it. Once you have an owner account you can change all of these in the browser at `/admin/profile` instead.
+The `Site` section of [src/Portfolio.Web/appsettings.json](../src/Portfolio.Web/appsettings.json) holds the demo persona's identity. It is the starting point for an empty database, and the identity the site shows if the database cannot be read. Editing it once your profile exists changes nothing, unless `Seed:Mode=Authoritative` is set (see "Advanced: managing content as files" below).
 
 ### Template
 
-The wizard's first step picks the template; to change it later without running the wizard, go to `/admin/template`, where you pick the template that suits your profession: **Software & IT**, **Healthcare**, **Education**, **Design & UX**, **Photography & Film**, **Marketing & Content**, **Sales & Business Development** or **Finance & Accounting**.
+The wizard's first step picks the template; to change it later without running the wizard, go to `/admin/template`, where you pick the template that suits your profession: **Software & IT**, **Data & Analytics**, **Product & Project Management**, **Healthcare**, **Education**, **Design & UX**, **Photography & Film**, **Marketing & Content**, **Sales & Business Development** or **Finance & Accounting**.
 Choose a template by name in the box on the right, and the public site is shown inside the page in that template's
 layout, wording and colours, with tabs for each page and a desktop or mobile width (all links, so nothing is saved by
 browsing). The button reads "Switch to" and the template's name; the template in use is marked "In use" and has no button. Switching never
@@ -425,25 +410,28 @@ A cover image is re-encoded on upload and needs alt text. The pictures a post us
 If you keep your own `blog.json` seed file and load it with `Seed:Mode=Authoritative`, the same rules apply when it is shown: raw HTML in it is now escaped as text and its links gain the `rel` above (the shipped posts contain neither, so they look exactly as before); Authoritative seeding also removes posts you wrote in the browser that are not in the file, and the pictures uploaded for them stay in storage unused.
 If your template does not show the blog (Healthcare keeps it off), the editor stays available with a note and nothing is published.
 
-The seeded content lives in [src/Portfolio.Data/Seed](../src/Portfolio.Data/Seed). Each table is seeded only when it is empty, so editing a seed file does not change a database that already has rows. To apply edited seed files to an existing database, set `Seed:Mode` to `Authoritative` (for example `Seed__Mode=Authoritative` as an environment variable): then rows are added, updated, and removed to match the files on every start. Update those JSON files to change:
+### Advanced: managing content as files
 
-- projects
-- experience entries
-- skills
-- certifications
-- blog posts (the shipped ones; yours are edited in the browser)
-- talks
-- testimonials
+This section is for people who fork the project and keep their content in the repository. It is not for owners who edit in the browser.
+
+The demo content lives in [src/Portfolio.Data/Seed](../src/Portfolio.Data/Seed), one JSON file each for projects, experience entries, skills, certifications, blog posts, talks and testimonials. Each table is seeded only when it is empty, so editing a seed file does not change a database that already has rows. A fork can also ship its own picture under [src/Portfolio.Web/wwwroot/img](../src/Portfolio.Web/wwwroot/img) and set `Site:PhotoUrl` to it; that, like the rest of the `Site` section, is only a first-run default.
+
+To apply edited seed files and the `Site` section to an existing database, set `Seed:Mode` to `Authoritative` (for example `Seed__Mode=Authoritative` as an environment variable). Then at every start:
+
+- table rows are added, updated and removed to match the seed files, and
+- the stored profile is overwritten from the `Site` section on its first read.
+
+**This discards what you did in the admin:** edits to the profile and its hero, metrics and About pages, the section settings (shown, hidden, renamed and reordered sections), and any entry you added or changed in the browser that is not in the files. It also replaces the photo URL, leaving an uploaded photo file in the uploads folder with nothing pointing at it. Do not turn it on for a site you edit in the browser. For a one-off load of a file, use the import at `/admin/transfer`, which only adds and updates and never deletes.
 
 ### Images
 
 For work pictures, use the project editor (`/admin/content/projects`): a cover picture on the project form and further pictures one at a time on its Images page. Every picture you upload needs a description, which becomes its alt text for people who cannot see it. Pictures are re-encoded on upload, so very large originals are reduced to 1600 pixels on the long side.
 
-Easiest for your own photo: upload it at `/admin/photo` (see above). Alternatively add images under [src/Portfolio.Web/wwwroot/img](../src/Portfolio.Web/wwwroot/img) and point the `Site:PhotoUrl` setting to them. With no photo the home page shows a monogram of your initials.
+Upload your own photo at `/admin/photo` (see above). With no photo the home page shows a monogram of your initials.
 
 ### SEO and analytics
 
-Every page ships schema.org JSON-LD (breadcrumbs, plus `Person`/`WebSite`/`CreativeWork`/`BlogPosting` where relevant) with no configuration needed. GA4 analytics is opt-in: set `Site:GoogleAnalyticsId` in `appsettings.json` to your Measurement ID to enable it, or leave it blank to omit the analytics script entirely. See [docs/seo-analytics.md](seo-analytics.md) for the full picture, including why the `dev.` subdomain never reaches production analytics.
+Every page ships schema.org JSON-LD (breadcrumbs, plus `Person`/`WebSite`/`CreativeWork`/`BlogPosting` where relevant) with no configuration needed. GA4 analytics is opt-in: enter your Measurement ID in the Google Analytics ID field at `/admin/profile` to enable it, or leave it blank to omit the analytics script entirely. See [docs/seo-analytics.md](seo-analytics.md) for the full picture, including why the `dev.` subdomain never reaches production analytics.
 
 ## 5. Recommended development workflow
 
@@ -489,6 +477,9 @@ A quick map of the repository:
 
 - [src/Portfolio.Web](../src/Portfolio.Web) — Razor Pages app, configuration, and static assets (`Pages/Admin` owner area, `Security` sign-in, `Uploads` image handling)
 - [src/Portfolio.Data](../src/Portfolio.Data) — EF Core context, entities, and seed content
+- [tests](../tests) — the xUnit test suite
+- [tools/CvAtsReview](../tools/CvAtsReview) — maintainers' offline ATS review tool
+- [pipelines](../pipelines) — the Azure Pipelines definition (FTPS deploy; see [Deploying with persistent uploads](deploying-with-persistent-uploads.md))
 - [docs](../docs) — implementation notes and design documentation
 
 For contribution guidance, see [CONTRIBUTING.md](../CONTRIBUTING.md).
