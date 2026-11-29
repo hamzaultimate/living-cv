@@ -25,7 +25,7 @@ public class CvOutputTests
     // ---------------------------------------------------------------- /cv (HTML)
 
     /// <summary>The template's sample content. Software has no starter file (its content is the demo persona in the seed), so it is seeded instead.</summary>
-    private static async Task ApplyContentAsync(AdminApp app, string key)
+    internal static async Task ApplyContentAsync(AdminApp app, string key)
     {
         if (key == "software") await DemoSite.SeedAsync(app);
         else await DemoSite.ApplyStarterAsync(app, key);
@@ -158,7 +158,7 @@ public class CvOutputTests
         };
 
         foreach (var (name, style) in variants)
-            Assert.NotEqual(baseline, Pdf(FullData(style))); // a parameter the renderer ignores would pass here as equal
+            Assert.True(baseline != Pdf(FullData(style)), $"{name} does not change the PDF"); // a parameter the renderer ignores would pass here as equal
     }
 
     [Fact]
@@ -171,22 +171,6 @@ public class CvOutputTests
             Assert.NotEqual(Pdf(a), Pdf(b));
             Assert.NotEqual(Pdf(a), Pdf(a with { Accent = "#92400e" }));
         }
-    }
-
-    [Fact]
-    public void ThePdf_RendersWithTheBundledFonts_ForEveryPreset_WithGlyphCheckingOn()
-    {
-        var previous = QuestPDF.Settings.ThrowOnMissingTextGlyphs;
-        QuestPDF.Settings.ThrowOnMissingTextGlyphs = true; // here a missing glyph must fail
-        try
-        {
-            foreach (var style in new[] { CvPdfStyle.Showcase, CvPdfStyle.Credentials, CvPdfStyle.Gallery, CvPdfStyle.Results })
-            {
-                var bytes = new CvDocument(FullData(style)).GeneratePdf();
-                Assert.Equal("%PDF", Encoding.Latin1.GetString(bytes, 0, 4));
-            }
-        }
-        finally { QuestPDF.Settings.ThrowOnMissingTextGlyphs = previous; }
     }
 
     [Fact]

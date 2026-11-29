@@ -36,6 +36,22 @@ public class PdfFontsTests
     }
 
     [Fact]
+    public void Configure_NamesAnEmptyFile_InTheMessage()
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            foreach (var file in PdfFonts.Files)
+                File.Copy(Path.Combine(PdfFonts.Directory, file), Path.Combine(dir, file));
+            File.WriteAllBytes(Path.Combine(dir, "Inter-Bold.ttf"), []); // a truncated deploy
+
+            var ex = Assert.Throws<InvalidOperationException>(() => PdfFonts.Configure(dir));
+            Assert.Contains(Path.Combine(dir, "Inter-Bold.ttf"), ex.Message);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
     public void TheFontFiles_AreNamedAsTheCodeAsksForThem()
     {
         foreach (var (file, family) in new[] { ("Inter-Regular.ttf", PdfFonts.Body), ("Inter-Bold.ttf", PdfFonts.Body), ("CvSymbols-Regular.ttf", PdfFonts.Symbols) })

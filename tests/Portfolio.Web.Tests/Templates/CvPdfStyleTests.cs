@@ -65,7 +65,7 @@ public class CvPdfStyleTests
     }
 
     [Fact]
-    public void TheScale_ChangesSizeAndSpacing_AndRegularChangesNothing()
+    public void TheScale_CompactShrinks_AndAiryGrows_SizeAndSpacing()
     {
         var compact = CvPdfStyle.Showcase with { Scale = CvScale.Compact };
         var airy = CvPdfStyle.Showcase with { Scale = CvScale.Airy };

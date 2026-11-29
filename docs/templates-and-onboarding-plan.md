@@ -678,7 +678,7 @@ The gallery work shows the pattern for the new Results archetype: partials plus 
 13. **Owner decision: long values in the key figures band (shared results layout).** The metrics editor limits a value to 20 characters (`ProfileParts.MetricValueMax`), and the band sets the figure at a fixed size. A long value breaks mid-number or mid-word: at 390 px (about 29 px type) "£1,284,500,000.00" breaks as "£1,284,50" and "0,000.00", and a 20-character unbroken string takes three lines; at 768 px (60 px figures in a four-up grid, about 114 px a cell) a 17 to 20 character value takes six to eight lines; at 1280 px three to four lines. Short values ("$1.8M", "98%") and values with spaces wrap at the spaces, and nothing overflows the viewport. Finance is more exposed than Marketing and Sales because currency totals are long. Not changed here: the band is shared by all three, so any change moves their output, and a theme-only change to `--results-band-min` would only trade the problem for a ragged grid at 1280 px. Options: scale the figure type by value length or container width in the results layout (reviewed against Marketing and Sales), or a per-template font-size variable.
 14. **About page after the wizard (shared, every template).** The wizard starts the About text with the summary only (`About.Headline` is null), and the shared About page then draws an empty `<h1>`; its eyebrow is the fixed word "About", so a renamed menu label does not carry into it. Not changed (Software parity).
 15. **Certification count chips (shared, every template).** On `/certifications` the group counts use `opacity-60` text at 12 px, measured at 2.68:1 in light mode and 3.61:1 in dark. Not changed (Software parity).
-16. `/cv.pdf` and `/og.png` answered 500 on the Windows host used for the pass (the generators' font setup; the same pre-existing gap as item 6 above). Not changed by this work.
+16. `/cv.pdf` and `/og.png` answered 500 on the Windows host used for the pass (the generators' font setup; the same pre-existing gap as item 6 above) (closed in Phase 6c). Not changed by this work.
 17. Minor shared-surface notes, none changed: the sample testimonial text names the persona in every template's starter (a pattern); the "also apply profile" import preview reads "The file has a details." for some source files (a noun mismatch in `ImportPlanner`); `/certifications` repeats the provider name in the group header and on each card; a custom section label is shown verbatim beside the lower-case default menu labels; the key figures band is empty on a wizard-published home until metrics are entered (by design).
 18. **Not verified in the browser pass:** SQL Server and real migrations; a real uploaded profile photo; the other templates' figure bands and home pages beyond status and byte comparison; the content of `/cv.pdf` and `/og.png`; screen-reader output.
 
@@ -845,14 +845,14 @@ Spec: `docs/superpowers/specs/2026-11-29-pdf-fonts-and-layouts-design.md`. Plan:
 Branch `feature/phase-6c-pdf-fonts-layouts`. Recorded before the independent review.
 
 **Run.** `dotnet build Portfolio.slnx -p:TailwindRequired=true`: 0 warnings, 0 errors. `dotnet test Portfolio.slnx --filter "FullyQualifiedName!~ImageProcessorTests" --no-build`:
-2900 tests, 2898 passed, 2 failed, in 8 m 17 s. `ImageProcessorTests` was excluded on purpose (it crashes the test host on this Windows machine). The two failures are the known
+2911 tests, 2909 passed, 2 failed, in 8 m 43 s (after the review fixes; the focused run of `PdfFontsTests`, `CvPdfStyleTests`, `CvOutputTests` and `CvPdfGlyphTests` was 72 tests, 72 passed). `ImageProcessorTests` was excluded on purpose (it crashes the test host on this Windows machine). The two failures are the known
 CRLF-only ones on this checkout, not caused by this phase: `SoftwareParityTests.DemoPersona_RendersByteForByteLikeTheSnapshots` (the snapshot files are compared byte for byte and the
-working tree has CRLF line endings) and `OnboardingAccessibilityAccentTests.WithNoAccentPicked_ThePublicPageHasNoAccentOverride` (its regex expects `
-` after the stylesheet link).
-`CvOutputTests.ThePdf_RendersWithTheBundledFonts_ForEveryPreset_WithGlyphCheckingOn` renders all four presets with glyph checking on and passes.
+working tree has CRLF line endings) and `OnboardingAccessibilityAccentTests.WithNoAccentPicked_ThePublicPageHasNoAccentOverride` (its regex expects `\n` after the stylesheet link).
+`CvPdfGlyphTests` (its own non-parallel xunit collection, because glyph checking is a process-wide setting that every host boot resets) renders all four presets, and every shipped
+template's `/cv.pdf` with its sample content, with glyph checking on, and passes.
 
 **Looked at.** The four preview PNGs (one per preset, the demo fixture, page 1, written by `CvPdfPreviewTests` when `CV_PDF_PREVIEW_DIR` is set; 110 dpi), each opened and viewed:
-Showcase shows the "▸" marker as a real triangle in the bullets and the project metrics, accent name line and a thin accent rule under the header, accent headings with a grey rule;
+Showcase shows the "▸" marker as a real triangle in the bullets and the project metrics, accent title line and a thin accent rule under the header, accent headings with a grey rule;
 Credentials has a solid accent bar above the name, contacts on separate lines, white-on-accent heading blocks with readable text and round bullets; Gallery has accent heading text with
 no rule under the headings, an en-dash marker and one thin rule under the header; Results has a solid accent bar above the name, accent headings with a grey rule and round bullets.
 Nothing overlapped or clipped at the page edges in any of them.
@@ -860,6 +860,15 @@ Nothing overlapped or clipped at the page edges in any of them.
 **Not looked at.** Only page 1 of a short demo CV was viewed, so a CV that runs onto a second page was not seen on any preset; no real owner's data, no right-to-left or
 long-name content, and the `/cv.pdf` route in a running browser were not looked at (the PDFs were rendered by the test, not downloaded from the app). The text-extraction order check
 (Task 6 of the plan) is not included: it needs a test-only PDF text package and awaits approval to add one. `/og.png` was not changed to take the template's look.
+
+**Known gaps.** Owner text in scripts the bundled fonts lack (CJK, Arabic, Hebrew, Indic, Thai, emoji) prints as replacement boxes or blanks in `/cv.pdf` and `/og.png`, and ATS text
+extraction loses those characters too, with no signal to the owner. This is the deliberate price of `ThrowOnMissingTextGlyphs = false` (the alternative is HTTP 500 for the whole PDF).
+
+**Deviations from the spec.**
+- (a) QuestPDF auto-discovers fonts in the application folder, so there is no `FontManager` registration.
+- (b) Glyph checking is off at runtime (see Known gaps) and covered by tests on the characters the code prints plus the shipped templates' sample text.
+- (c) The spec asked the three non-Showcase presets to differ from Showcase and from each other in at least header, heading treatment and marker; with two header values that cannot hold,
+  so the plan and `CvPdfStyleTests` require at least two differing parameters from Showcase and all four presets distinct.
 
 ### Phase 6: CV output per template
 - Done in Phase 6a: `/cv` and `/cv.pdf` follow the template's section order, headings, status words and accent (see above).

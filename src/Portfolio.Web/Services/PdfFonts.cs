@@ -14,7 +14,7 @@ public static class PdfFonts
 
     public static string Directory => Path.Combine(AppContext.BaseDirectory, "Assets", "Fonts");
 
-    /// <summary>Fails fast, naming the file, when a bundled font is missing, then sets how QuestPDF reports problems.
+    /// <summary>Fails fast, naming the file, when a bundled font is missing or empty, then sets how QuestPDF reports problems.
     /// A missing family is an error (it would return HTTP 500 on every PDF). A missing glyph is not: owner text in a script
     /// the fonts lack must draw a replacement character, not fail the request. The characters the code prints itself are
     /// checked against the font files in <c>PdfFontsTests</c>.</summary>
@@ -26,6 +26,8 @@ public static class PdfFonts
             var path = Path.Combine(dir, file);
             if (!File.Exists(path))
                 throw new InvalidOperationException($"PDF font file missing: {path}. The Assets/Fonts folder must be deployed with the app.");
+            if (new FileInfo(path).Length == 0)
+                throw new InvalidOperationException($"PDF font file is empty: {path}. The deploy may have been cut short; redeploy the Assets/Fonts folder.");
         }
 
         QuestPDF.Settings.ThrowOnMissingFontFamilies = true;
