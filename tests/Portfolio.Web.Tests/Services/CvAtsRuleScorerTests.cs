@@ -244,6 +244,7 @@ public class CvAtsRuleScorerTests
         var report = CvAtsRuleScorer.Score(FullMarksCvData() with { SectionOrder = ["skills", "certifications"] });
 
         Assert.False(Finding(report, "Impact").Applicable);
+        Assert.Equal("Not applicable: neither experience nor projects is on your CV.", Finding(report, "Impact").Message);
         Assert.True(Finding(report, "Bonus").Applicable); // certifications are on
         Assert.True(Finding(report, "Bonus").Passed);
     }
@@ -254,6 +255,7 @@ public class CvAtsRuleScorerTests
         var report = CvAtsRuleScorer.Score(FullMarksCvData() with { SectionOrder = ["experience", "skills"] });
 
         Assert.False(Finding(report, "Bonus").Applicable);
+        Assert.Equal("Not applicable: neither certifications nor projects is on your CV.", Finding(report, "Bonus").Message);
         Assert.True(Finding(report, "Impact").Applicable);
     }
 
@@ -268,5 +270,6 @@ public class CvAtsRuleScorerTests
         var bonus = Finding(report, "Bonus");
         Assert.True(bonus.Applicable);
         Assert.False(bonus.Passed);
+        Assert.Equal("No certifications or featured projects on your CV.", bonus.Message);
     }
 }

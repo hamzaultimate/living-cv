@@ -71,14 +71,33 @@ public class CvCheckServiceTests
     }
 
     [Fact]
-    public void APassingOrNotApplicableRow_HasNoFixLinks()
+    public void APassingRow_HasNoFixLinks()
     {
-        var result = CvCheckService.Build(Report(
-            new CvAtsFinding("Skills", true, "ok"),
-            new CvAtsFinding("Experience", false, "Not applicable: x", Applicable: false)), Software());
+        var result = CvCheckService.Build(Report(new CvAtsFinding("Skills", true, "ok")), Software());
 
         Assert.Empty(Row(result, "Skills").Fixes);
-        Assert.Empty(Row(result, "Experience").Fixes);
+    }
+
+    [Fact]
+    public void ANotApplicableRow_PointsToTheSectionsPage_InTheTemplatesWording()
+    {
+        var template = Software();
+
+        var result = CvCheckService.Build(Report(
+            new CvAtsFinding("Experience", false, "Not applicable: x", Applicable: false)), template);
+
+        var fix = Assert.Single(Row(result, "Experience").Fixes);
+        Assert.Equal("/admin/sections", fix.Url);
+        Assert.Equal(new EditorView(template, ProfileParts.Sections).Heading, fix.Label);
+        Assert.Equal("Open " + fix.Label.ToLowerInvariant(), fix.LinkText);
+    }
+
+    [Fact]
+    public void AFailingRow_LinksAreWorded_AsEditLinks()
+    {
+        var result = CvCheckService.Build(Report(new CvAtsFinding("Contact", false, "x")), Software());
+
+        Assert.Equal("Edit profile basics", Assert.Single(Row(result, "Contact").Fixes).LinkText);
     }
 
     [Fact]

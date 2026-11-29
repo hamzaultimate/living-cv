@@ -64,7 +64,7 @@ public static partial class CvAtsRuleScorer
         var allComplete = experience.Count > 0 && experience.All(e =>
             !string.IsNullOrWhiteSpace(e.Company) && !string.IsNullOrWhiteSpace(e.Title) && !string.IsNullOrWhiteSpace(e.Start));
         Rule("Experience", 15, onExperience, allComplete, !onExperience
-            ? NotOnCv("the experience section")
+            ? NotApplicable("the experience section is not on your CV")
             : allComplete
                 ? $"{experience.Count} experience entries, all with Company/Title/Start."
                 : "At least one experience entry is missing Company, Title, or Start.");
@@ -79,7 +79,7 @@ public static partial class CvAtsRuleScorer
         var impactPassed = impactLines.Count > 0 && quantifiedRatio >= 0.5;
         var impactApplicable = onExperience || onProjects;
         Rule("Impact", 20, impactApplicable, impactPassed, !impactApplicable
-            ? NotOnCv("experience or projects")
+            ? NotApplicable("neither experience nor projects is on your CV")
             : impactPassed
                 ? $"{quantifiedRatio:P0} of highlight/impact lines are quantified."
                 : $"Only {quantifiedRatio:P0} of highlight/impact lines are quantified (target 50%+).");
@@ -96,7 +96,7 @@ public static partial class CvAtsRuleScorer
         // 6. Skills grouped — 10 pts
         var hasSkills = skillGroups.Count > 0 && skillGroups.All(g => g.Any());
         Rule("Skills", 10, onSkills, hasSkills, !onSkills
-            ? NotOnCv("the skills section")
+            ? NotApplicable("the skills section is not on your CV")
             : hasSkills
                 ? $"{skillGroups.Count} skill groups, none empty."
                 : "No skills, or a skill group has no entries.");
@@ -108,7 +108,7 @@ public static partial class CvAtsRuleScorer
         var formats = dateValues.Select(ClassifyDateFormat).Distinct().ToList();
         var datesPassed = dateValues.Count > 0 && formats.Count == 1 && formats[0] != "Other";
         Rule("Dates", 10, onExperience, datesPassed, !onExperience
-            ? NotOnCv("the experience section")
+            ? NotApplicable("the experience section is not on your CV")
             : datesPassed
                 ? $"All experience dates use a consistent '{formats[0]}' format."
                 : "Experience dates are missing or use inconsistent formats.");
@@ -117,17 +117,17 @@ public static partial class CvAtsRuleScorer
         var bonusPassed = certifications.Count > 0 || projects.Count > 0;
         var bonusApplicable = onCertifications || onProjects;
         Rule("Bonus", 10, bonusApplicable, bonusPassed, !bonusApplicable
-            ? NotOnCv("certifications or projects")
+            ? NotApplicable("neither certifications nor projects is on your CV")
             : bonusPassed
                 ? "Certifications and/or projects present."
-                : "No certifications or projects present.");
+                : "No certifications or featured projects on your CV.");
 
         // Contact and Summary always apply, so `available` is never zero.
         var score = (int)Math.Round(100d * earned / available, MidpointRounding.AwayFromZero);
         return new CvAtsRuleReport(score, findings, earned, available);
     }
 
-    private static string NotOnCv(string what) => $"Not applicable: {what} is not on your CV.";
+    private static string NotApplicable(string reason) => $"Not applicable: {reason}.";
 
     private static string ClassifyDateFormat(string value)
     {

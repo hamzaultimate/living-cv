@@ -871,23 +871,25 @@ and wording. The public `/cv` no longer draws a badge or a rules panel. The comm
 
 **Files.**
 - Scorer and service: `Services/CvAtsRuleScorer.cs` (applicability, rescale, `PointsEarned` / `PointsAvailable`; `CvAtsFinding` gains a trailing `Applicable = true`), new
-  `Services/CvCheckService.cs` (scoped; builds the rows and the fix links in the template's wording, with none for a section that is switched off or a row that does not fail).
+  `Services/CvCheckService.cs` (scoped; builds the rows and the fix links in the template's wording: a failing row links to the editors of the sections it reads, leaving out one that is switched off; a Not applicable row links to the
+  Sections page; a passing row has no link).
 - Page and menu: new `Pages/Admin/Cv.cshtml` and `Cv.cshtml.cs`, `Services/AdminMenu.cs` (one item), `Pages/Admin/_AdminIcon.cshtml` (one icon), `Program.cs` (one registration changed).
 - Removed: the badge and panel in `Pages/Cv.cshtml`, `Services/CvAtsReportProvider.cs`, its test, `Seed/ats-report.json`.
 - Tool and docs: `tools/CvAtsReview/Program.cs` and `README.md`, `docs/cv-ats-scoring.md`, `README.md`, `docs/new-user-guide.md`, and this file.
-- Tests: new `CvAtsRuleScorerTests`, `CvCheckServiceTests`, `CvCheckPageTests`; `AdminAccessTests` and `AdminMenuTests` adjusted for the new item; the Software `cv.html` snapshot (below).
+- Tests: `CvAtsRuleScorerTests` (an existing class that gained 11 tests), new `CvCheckServiceTests` and `CvCheckPageTests`; `AdminAccessTests` and `AdminMenuTests` adjusted for the new item; the Software `cv.html` snapshot (below).
 
 **The one public output change.** The Software `/cv` snapshot (`tests/Portfolio.Web.Tests/Snapshots/software/cv.html`) loses the `<details>` block with `ATS Score: 80/100`
 (18 lines; the block held 8 findings). Every other snapshot is untouched. The snapshot was edited by hand: running with `UPDATE_SNAPSHOTS=1` on the Windows checkout also
 rewrote 13 unrelated files with hash and favicon noise, so that route was dropped. The edit is proved by `SoftwareParityTests.DemoPersona_RendersByteForByteLikeTheSnapshots`
 passing on a true LF export (below), which compares every page snapshot byte for byte.
 
-**Tests** (real output, from a separate verifier run on `HEAD` c524395). The build succeeds with 0 errors.
+**Tests** (real output, from a separate verifier run on `HEAD` c524395). The build succeeded with 0 errors and 1 warning (xUnit2013 in `CvCheckPageTests`, fixed afterwards: the build is now at 0 warnings from this work). The CI stylesheet check was not part of these runs; see the last bullet of this list.
 - **Working tree (CRLF, Windows):** `dotnet test Portfolio.slnx --nologo --filter "FullyQualifiedName!~ImageProcessorTests"`: **2908 run, 2906 passed, 2 failed, 0 skipped.** The two
   failures are the known CRLF ones (known gap 10).
 - **LF export of `HEAD`** (the way CI builds it; recipe in known gap 11), same filter: **2908 run, 2908 passed, 0 failed, 0 skipped.**
 - **These totals are not the whole suite.** They exclude the `ImageProcessorTests` class (21 passing cases plus the crashing theory), because the unfiltered
   `dotnet test Portfolio.slnx` cannot finish on the development machine (known gap 9).
+- **Committed stylesheet.** `wwwroot/css/app.css` was regenerated from a true LF export, because removing the public badge from `Pages/Cv.cshtml` removed the last use of `max-w-md` (one rule, `.max-w-md{max-width:28rem}`, is gone). The CI stylesheet check (`git diff --exit-code -- src/Portfolio.Web/wwwroot/css/app.css` after a `TailwindRequired=true` build) was verified by rebuilding the stylesheet from an LF export of the final `HEAD` and comparing it with the committed file.
 - Not run: a real SQL Server migration (this phase adds none). The tests use SQLite; the browser pass used SQL Server LocalDB.
 
 **Mutation checks** (a true LF export of `HEAD` as the scratch copy; one change at a time; the named test run on its own; the file restored from `HEAD` and compared after each; the worktree was never mutated):
@@ -913,14 +915,14 @@ use SQLite), so each site ran on its own throwaway SQL Server LocalDB database. 
 site (Education template, "Add sample content for school teacher", Publish). Both used throwaway credentials.
 - **Demo site:** CV check opened from the menu (Tools, current item marked); h1 "CV check", score 80, "80 of 100 points available. 1 check to fix."; Impact is Fix ("Only 29% of
   highlight/impact lines are quantified") with links "Edit experience" and "Edit work"; following "Edit experience" opened the experience editor.
-- **Hide Skills** at Sections: score 78, "70 of 90 points available", the Skills row "Not applicable: the skills section is not on your CV." with no links (70 / 90 rounds to 78). Skills was switched
+- **Hide Skills** at Sections: score 78, "70 of 90 points available", the Skills row "Not applicable: the skills section is not on your CV." (70 / 90 rounds to 78; at that time the row had no link, and it now links to the Sections page, after the final whole-branch review). Skills was switched
   back on; the score was not re-read right after, but the later 1280 px and keyboard runs show the Skills row as Pass ("6 skill groups").
 - **Education site:** the site's own Experience page lists 3 entries, and the CV check says "3 experience entries, all with Company/Title/Start"; score 65, 2 checks to fix (Contact: only an email was
   entered; Impact: 0% quantified) with links in the template's words ("Edit teaching experience", "Edit curriculum & initiatives"); none of the demo's numbers (4 entries, 29%, 192 characters,
   6 groups, 80) appear.
 - **Anonymous `/cv`** on both sites: no "ATS", no score, no "quantif", no `<details>`; only "Download PDF" and "Print". **`/admin/cv` signed out** answers 302 to `/admin/login?returnUrl=%2Fadmin%2Fcv`
   on both sites (the trailing-slash form too).
-- **Keyboard** (demo site, 1280 px, light): focus order Skip to content, the sidebar (CV check marked current), then the breadcrumb, "View your CV", "Download PDF", "Edit experience", "Edit work";
+- **Keyboard** (demo site, 1280 px, light): focus order Skip to content, the sidebar (CV check marked current), then the breadcrumb, "your CV page" (the link in the lede), "View your CV", "Download PDF", "Edit experience", "Edit work";
   the table has no tab stops except the fix links; Enter on the skip link set `#main-content` and the next Tab landed in main. Links show a 2.5 px blue outline; buttons and `summary` elements show the
   browser's default ring.
 - **Widths** 390, 768 and 1280 px, light and dark, page overflow measured as `scrollWidth - clientWidth`: 0 at 390 and 1280 on both sites, and 0 at 768 on the demo site; **24 px at 768 on the
@@ -932,8 +934,8 @@ site (Education template, "Add sample content for school teacher", Publish). Bot
 - **Not looked at:** `/cv.pdf` (known gap 8) and the Contact row passing on site B.
 
 **Known gaps and owner decisions:**
-1. **Owner decision: table overflow at 641 to 800 px.** The new page's table does not fit its card between about 641 and 800 px. With long fix-link text, such as the Education template's, the page scrolls
-   sideways: 24 px at 768 px and up to 131 px at 660 px (91 at 700, 11 at 780); on the demo site the table sticks out of the card by about 13 px at 768 px. There is no page overflow at 640 px and below (the
+1. **Owner decision: table overflow at 641 to 840 px.** The new page's table does not fit its card between about 641 and 840 px (on the Education site it sticks out by 15 px at 800 px and about 5 px at 820 px, and fits from 840 px). With long fix-link text, such as the Education template's, the page scrolls
+   sideways: 24 px at 768 px and up to 131 px at 660 px (91 at 700, 11 at 780); on the demo site the table sticks out of the card by about 13 px at 768 px. Page scrolling (as opposed to the table sticking out of its card) happens between 660 and about 800 px; there is no page overflow at 640 px and below (the
    table is stacked) or from 800 px up. It is the shared `.adm-table` style, not new CSS from this phase: the Projects admin page also scrolls sideways at 700 px (86 px on the Education site). Fixing it needs
    CSS and was not done; the brief ruled out inline styles (CSP) and CSS written without telling the owner.
 2. The focused "Skip to content" link has the same text and background colour (rgb(29,78,216) in light, rgb(96,165,250) in dark), so its label is unreadable while focused. It is `.adm-skip` in the shared admin
@@ -942,7 +944,7 @@ site (Education template, "Add sample content for school teacher", Publish). Bot
 4. The rule messages are generic, not in the template's words ("3 experience entries, all with Company/Title/Start", "highlight/impact lines" on the Education site); only the section names in the fix links use the
    template's wording. The rules are the same for every template.
 5. `PortfolioContentService` returns empty lists when a query throws, so a database failure shows a low score instead of an error. Not changed.
-6. "Quantified" is a digit-or-currency proxy; the `Mon YYYY` date format and the 220-character summary limit are kept as they were.
+6. "Quantified" is a digit-or-currency proxy; the `Mon YYYY` date format, the 220-character limit per line (highlight, project summary, impact line) and the 40 to 500 character profile summary rule are kept as they were.
 7. There is no in-app Claude review; it stays in `tools/CvAtsReview`.
 8. `/cv.pdf`, linked from the page, still needs the glyph fonts (the Phase 4a gap, wider than the missing `▸`, see Phase 6a). It was not opened in this pass.
 9. **Test-run caveat.** The full `dotnet test Portfolio.slnx` cannot finish on the development machine: `ImageProcessorTests.Anything_ThatIsNotAnAllowedRasterImage_IsRejected` crashes the test host

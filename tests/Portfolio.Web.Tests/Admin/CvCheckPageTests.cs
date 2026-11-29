@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using Portfolio.Web.Configuration;
+using Portfolio.Web.Services;
 using Portfolio.Web.Tests.Support;
 using Portfolio.Web.Tests.Templates;
 using Xunit;
@@ -33,7 +35,7 @@ public class CvCheckPageTests
 
         var html = await owner.GetStringAsync(Path);
 
-        Assert.Equal(1, Regex.Matches(html, "<h1[ >]").Count);
+        Assert.Single(Regex.Matches(html, "<h1[ >]"));
         Assert.Contains(">CV check</h1>", html);
         Assert.Matches(@"<strong data-cv-score>\d+</strong>", html);
         foreach (var category in new[] { "Contact", "Summary", "Experience", "Impact", "Length", "Skills", "Dates", "Bonus" })
@@ -110,6 +112,31 @@ public class CvCheckPageTests
     }
 
     [Fact]
+    public async Task OnTheEducationStarter_TheFixLinksUseTheEducationTemplatesOwnWords()
+    {
+        using var app = new AdminApp();
+        await DemoSite.ApplyStarterAsync(app, "education");
+        var owner = await app.SignedInClientAsync();
+        var catalog = new TemplateCatalog(System.IO.Path.Combine(AppContext.BaseDirectory, "Templates"));
+        var resolver = new TemplateResolver(catalog);
+        var education = resolver.Resolve(new SiteOptions { TemplateKey = "education" });
+        var software = resolver.Resolve(new SiteOptions { TemplateKey = "software" });
+        foreach (var section in new[] { "experience", "projects" })
+            Assert.NotEqual(new EditorView(software, section).SectionLabel, new EditorView(education, section).SectionLabel);
+
+        var html = await owner.GetStringAsync(Path);
+
+        var impact = Row(html, "Impact");
+        Assert.Contains(">Fix<", impact);
+        foreach (var section in new[] { "experience", "projects" })
+        {
+            var label = new EditorView(education, section).SectionLabel.ToLowerInvariant();
+            Assert.Contains($"Edit {System.Net.WebUtility.HtmlEncode(label)}</a>", impact);
+            Assert.DoesNotContain($"Edit {System.Net.WebUtility.HtmlEncode(new EditorView(software, section).SectionLabel.ToLowerInvariant())}</a>", impact);
+        }
+    }
+
+    [Fact]
     public async Task SwitchingASectionOff_MakesItsCheckNotApplicable_AndTheScoreRescales()
     {
         using var app = new AdminApp();
@@ -125,6 +152,10 @@ public class CvCheckPageTests
         Assert.Contains(">Not applicable<", Row(after, "Skills"));
         Assert.Contains("Not applicable: the skills section is not on your CV.", Row(after, "Skills"));
         Assert.Contains("of 90 points", after);
+        var link = Regex.Match(Row(after, "Skills"), @"<a [^>]*href=""(/admin/sections)""");
+        Assert.True(link.Success, "a not-applicable row points to the Sections page");
+        Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync(link.Groups[1].Value)).StatusCode);
+        Assert.DoesNotContain("<a ", Row(before, "Skills"));
     }
 
     [Fact]

@@ -5,8 +5,9 @@ score from a committed report on the public `/cv` page to an owner-only admin pa
 
 ## What the owner sees
 
-**Admin > Tools > CV check** (`/admin/cv`): a score out of 100, the points behind it ("78 of 90 points available"), and one row per rule
-with Pass, Fix or Not applicable, what was found, and links to the editors that fix a failing rule. Only the signed-in owner can open it.
+**Admin > Tools > CV check** (`/admin/cv`): a score out of 100, the points behind it ("70 of 90 points available"), and one row per rule
+with Pass, Fix or Not applicable, what was found, and where to go next: a failing rule links to the editors that fix it, and a rule whose section is
+not on the CV ("Not applicable") links to the Sections page, where the section can be switched back on. Only the signed-in owner can open it.
 The public `/cv` page shows no score, findings or critiques.
 
 The score is computed each time the page opens, from the same `CvData` the `/cv` page and the PDF render
@@ -36,7 +37,7 @@ section change or template switch. Nothing is stored.
 | Length | 10 | No highlight, project summary or impact line exceeds 220 characters | never |
 | Skills | 10 | At least one skill group, none empty | skills is not on the CV |
 | Dates | 10 | All experience dates use one format (`Mon YYYY` or `YYYY`) | experience is not on the CV |
-| Bonus | 10 | At least one certification or project | neither certifications nor projects is on the CV |
+| Bonus | 10 | At least one certification or featured project | neither certifications nor projects is on the CV |
 
 "On the CV" means in `CvData.SectionOrder`: the template's CV order minus the sections the template or the owner switched off. A rule
 that is not applicable earns and costs nothing, and the score is `round(points earned / points available × 100)`. Hiding a section is

@@ -34,7 +34,7 @@
                     <td>
                         @foreach (var fix in row.Fixes)
                         {
-                            <a href="@fix.Url">Edit @fix.Label.ToLowerInvariant()</a><text> </text>
+                            <a href="@fix.Url">@fix.LinkText</a><text> </text>
                         }
                     </td>
                 </tr>

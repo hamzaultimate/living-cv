@@ -2,8 +2,14 @@ namespace Portfolio.Web.Services;
 
 public enum CvCheckStatus { Pass, Fail, NotApplicable }
 
-/// <summary>A place the owner can go to fix a failing check. The label is the template's own name for the section.</summary>
-public sealed record CvCheckFix(string Label, string Url);
+/// <summary>
+/// A place the owner can go to act on a row. The label is the template's own name for the page; the link reads "Edit ..." unless
+/// <paramref name="Text"/> says otherwise.
+/// </summary>
+public sealed record CvCheckFix(string Label, string Url, string? Text = null)
+{
+    public string LinkText => Text ?? "Edit " + Label.ToLowerInvariant();
+}
 
 public sealed record CvCheckRow(string Category, CvCheckStatus Status, string Message, IReadOnlyList<CvCheckFix> Fixes);
 
@@ -21,6 +27,7 @@ public sealed record CvCheckResult(int Score, int PointsEarned, int PointsAvaila
 public sealed class CvCheckService
 {
     private const string ProfileBasics = "/admin/profile";
+    private const string SectionsPage = "/admin/sections";
 
     /// <summary>The content sections a failing rule reads, so the page can send the owner to the editors that fix it.</summary>
     private static readonly IReadOnlyDictionary<string, string[]> FixSections = new Dictionary<string, string[]>
@@ -52,15 +59,30 @@ public sealed class CvCheckService
         return Build(CvAtsRuleScorer.Score(data), template);
     }
 
-    /// <summary>Rows for a report. A fix link is given only to a failing row, and only for a section the template has on.</summary>
+    /// <summary>
+    /// Rows for a report. A failing row links to the editors that fix it (only for a section the template has on); a not-applicable row
+    /// ("Not on your CV") points to the Sections page, where the section can be switched back on; a passing row has no link.
+    /// </summary>
     public static CvCheckResult Build(CvAtsRuleReport report, TemplateView template)
     {
         var rows = report.Findings.Select(f =>
         {
             var status = !f.Applicable ? CvCheckStatus.NotApplicable : f.Passed ? CvCheckStatus.Pass : CvCheckStatus.Fail;
-            return new CvCheckRow(f.Category, status, f.Message, status == CvCheckStatus.Fail ? FixesFor(f.Category, template) : []);
+            var fixes = status switch
+            {
+                CvCheckStatus.Fail => FixesFor(f.Category, template),
+                CvCheckStatus.NotApplicable => [SectionsFix(template)],
+                _ => (IReadOnlyList<CvCheckFix>)[],
+            };
+            return new CvCheckRow(f.Category, status, f.Message, fixes);
         }).ToList();
         return new CvCheckResult(report.Score, report.PointsEarned, report.PointsAvailable, rows);
+    }
+
+    private static CvCheckFix SectionsFix(TemplateView template)
+    {
+        var label = new EditorView(template, ProfileParts.Sections).Heading;
+        return new CvCheckFix(label, SectionsPage, "Open " + label.ToLowerInvariant());
     }
 
     private static IReadOnlyList<CvCheckFix> FixesFor(string category, TemplateView template)
