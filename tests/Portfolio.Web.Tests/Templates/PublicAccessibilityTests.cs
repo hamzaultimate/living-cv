@@ -46,6 +46,29 @@ public class PublicAccessibilityTests
         Assert.False(text.Length == 0, $"{key} /about: the <h1> is empty: {headings[0].Value}");
     }
 
+    /// <summary>The other branch of the same page: once the owner has saved a headline in the About editor, it is the one <h1>, and "About" is only the small label above it.</summary>
+    [Theory]
+    [InlineData("software")]
+    [InlineData("education")]
+    public async Task TheAboutPage_ShowsTheOwnersHeadlineAsItsOneHeading_WhenThereIsOne(string key)
+    {
+        var app = new AdminApp();
+        using var _ = app;
+        var owner = await ContentFlow.BlankSiteAsync(app, key);
+        const string headline = "Nurse & teacher, in Leeds";
+        var save = await ProfileFlow.PostAsync(owner, ProfileFlow.About, ProfileFlow.AboutFields(headline));
+        Assert.Equal(ProfileFlow.About, WizardFlow.Where(save));
+
+        var html = await app.NewClient().GetStringAsync("/about");
+
+        var headings = Regex.Matches(html, @"<h1\b[^>]*>(?<text>.*?)</h1>", RegexOptions.Singleline);
+        Assert.True(headings.Count == 1, $"{key} /about: {headings.Count} <h1> elements.");
+        var text = WebUtility.HtmlDecode(Regex.Replace(headings[0].Groups["text"].Value, "<[^>]+>", "")).Trim();
+        Assert.Equal(headline, text);
+        Assert.NotEqual("About", text);
+        Assert.Matches(@"<p\b[^>]*>\s*About\s*</p>", html); // the label is still there, as a paragraph and not a heading
+    }
+
     /// <summary>WCAG 2.5.3 label in name: each piece of text shown on a work card's cover button (the "view" hint, the "1 / 3" counter) is part of its accessible name, word for word.</summary>
     [Theory]
     [InlineData("software")]
