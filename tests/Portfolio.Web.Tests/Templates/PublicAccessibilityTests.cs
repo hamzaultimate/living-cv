@@ -29,6 +29,23 @@ public class PublicAccessibilityTests
     private static bool ContainsInOrder(List<string> name, List<string> label) =>
         Enumerable.Range(0, Math.Max(0, name.Count - label.Count + 1)).Any(i => label.Select((w, j) => name[i + j] == w).All(x => x));
 
+    public static TheoryData<string> AllKeys => new([.. ArchetypeTemplateFlowTests.Keys, "software"]);
+
+    /// <summary>The wizard leaves the About headline empty (the sample content has none), and an empty heading tells a screen reader and a search engine nothing.</summary>
+    [Theory]
+    [MemberData(nameof(AllKeys))]
+    public async Task TheAboutPage_HasExactlyOneHeadingOfLevelOne_AndItIsNotEmpty(string key)
+    {
+        var (app, visitor) = await PublishedAsync(key);
+        using var _ = app;
+        var html = await visitor.GetStringAsync("/about");
+
+        var headings = Regex.Matches(html, @"<h1\b[^>]*>(?<text>.*?)</h1>", RegexOptions.Singleline);
+        Assert.True(headings.Count == 1, $"{key} /about: {headings.Count} <h1> elements.");
+        var text = WebUtility.HtmlDecode(Regex.Replace(headings[0].Groups["text"].Value, "<[^>]+>", "")).Trim();
+        Assert.False(text.Length == 0, $"{key} /about: the <h1> is empty: {headings[0].Value}");
+    }
+
     /// <summary>WCAG 2.5.3 label in name: each piece of text shown on a work card's cover button (the "view" hint, the "1 / 3" counter) is part of its accessible name, word for word.</summary>
     [Theory]
     [InlineData("software")]
