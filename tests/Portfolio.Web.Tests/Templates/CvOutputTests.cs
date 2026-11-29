@@ -176,7 +176,7 @@ public class CvOutputTests
     [Fact]
     public void TheShareImage_RendersWithTheBundledFont()
     {
-        var png = OgImage.Generate("Casey Morgan", "Specialist", "OWNER.EXAMPLE", "A short tagline");
+        var png = OgImage.Generate("Casey Morgan", "Specialist", "OWNER.EXAMPLE", "A short tagline", OgStyle.Showcase, "#60A5FA");
 
         Assert.True(png.Length > 1000);
         Assert.Equal(new byte[] { 0x89, (byte)'P', (byte)'N', (byte)'G' }, png[..4]);

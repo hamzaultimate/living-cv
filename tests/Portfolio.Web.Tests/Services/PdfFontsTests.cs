@@ -66,7 +66,7 @@ public class PdfFontsTests
     [InlineData("Inter-Bold.ttf")]
     public void TheBodyFont_HasTheTextCharactersTheCvPrints(string file)
     {
-        Assert.True(HasEveryGlyph(file, "ABCxyz 0123456789 .,:;()/%$€£&@+#'\"–—·•éÉłñ"), $"{file} lacks a character the CV prints.");
+        Assert.True(HasEveryGlyph(file, "ABCxyz 0123456789 .,:;()/%$€£&@+#'\"–—·•éÉłñ…"), $"{file} lacks a character the CV prints.");
     }
 
     [Fact]
