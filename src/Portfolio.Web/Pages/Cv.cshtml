@@ -1,7 +1,6 @@
 @page "/cv"
 @inject PortfolioContentService Repo
 @inject ISiteProfileProvider SiteProfile
-@inject CvAtsReportProvider AtsReportProvider
 @inject RequestTemplate Template
 @{
     ViewData["Title"] = "CV";
@@ -18,7 +17,6 @@
     var headings = data.Headings ?? CvHeadings.Default;
     // The section blocks below sit at their original columns on purpose: Razor prints source indentation, so re-indenting them would change
     // the bytes of Software's /cv snapshot. A line holding only "@:" at column 0 prints the blank separator line between two sections.
-    var atsReport = AtsReportProvider.GetReport();
     var absBase = await SeoHelpers.AbsoluteBaseAsync(HttpContext);
     var breadcrumbLd = SeoHelpers.BreadcrumbJsonLd(absBase, ("Home", "/"), ("CV", "/cv"));
 }
@@ -37,47 +35,6 @@
         <div class="flex flex-wrap items-start gap-3 no-print">
             <a href="/cv.pdf" class="btn btn-primary">Download PDF</a>
             <button onclick="window.print()" class="btn btn-ghost">Print</button>
-            @if (atsReport is not null)
-            {
-                <details>
-                    <summary class="btn btn-ghost">ATS Score: @atsReport.CombinedScore/100</summary>
-                    <div class="card mt-3 max-w-md text-sm">
-                        <p class="font-mono text-xs text-muted">
-                            Rules @atsReport.RuleScore/100
-                            @if (atsReport.AiScore.HasValue)
-                            {
-                                <text> · AI review @atsReport.AiScore/100</text>
-                            }
-                        </p>
-                        <ul class="mt-2 space-y-1">
-                            @foreach (var finding in atsReport.Findings)
-                            {
-                                <li class="@(finding.Passed ? "text-muted" : "text-accent")">@(finding.Passed ? "✓" : "✗") @finding.Message</li>
-                            }
-                        </ul>
-                        @if (atsReport.AiStrengths.Count > 0)
-                        {
-                            <p class="mt-3 font-mono text-xs text-muted">Strengths</p>
-                            <ul class="mt-1 space-y-1">
-                                @foreach (var strength in atsReport.AiStrengths)
-                                {
-                                    <li>@strength</li>
-                                }
-                            </ul>
-                        }
-                        @if (atsReport.AiCritiques.Count > 0)
-                        {
-                            <p class="mt-3 font-mono text-xs text-muted">To improve</p>
-                            <ul class="mt-1 space-y-1">
-                                @foreach (var critique in atsReport.AiCritiques)
-                                {
-                                    <li>△ @critique</li>
-                                }
-                            </ul>
-                        }
-                    </div>
-                </details>
-            }
         </div>
     </div>
 

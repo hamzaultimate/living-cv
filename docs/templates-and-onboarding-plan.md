@@ -193,7 +193,7 @@ Implementation notes (decisions worth reviewing):
   apply when the page has no `data-theme`; the catalog is resolved at startup so a broken default manifest fails the start; expanded
   manifest-driven meta descriptions (including projects, blog and talks) are cut to 160 characters at render time; the layout
   fallback (the profile summary on pages without their own description) is left as it was to keep software output identical.
-- **Known gaps.** The CV ATS badge still shows the committed demo-persona report on every template (Phase 6b). Issuer logos on the
+- **Known gaps.** The CV ATS badge still shows the committed demo-persona report on every template (Phase 6b). Resolved in Phase 6b: the public badge is gone; the owner's own score is at /admin/cv. Issuer logos on the
   certifications page are matched by name, as before. `/cv` and `/cv.pdf` now follow the template (done in Phase 6a, see below);
   `/og.png` keeps the software look.
 
@@ -597,7 +597,7 @@ link names, reduced motion); no inline script, handler or player in the partials
 9. Found in a real-browser pass and left alone because they are in the shared `site.js` that Software also uses (changing it would alter the Software page): the lightbox has no focus trap (Tab leaves the dialog; Escape and returning focus work), and the mobile menu ignores Escape. The lightbox caption can clip at 1280 x 900.
 10. The Person JSON-LD on the home page carries `"knowsAbout":[]` when the profile has no topics. This is the shared `Index.cshtml` markup for every template, not gallery code: wizard-published sites of any template have no topics (sample content brings rows only, never profile text) while the Software demo takes its topics from the `Site` config.
 11. Video items cannot be created in the admin: the editors only upload images (cover and gallery pictures), so a video file as a cover or picture comes from an imported file or older content; film links are added in the links field.
-12. Carried from earlier phases and unchanged: no shipped template marks a section required; the CV ATS badge is still the committed demo report; per-template CV output is Phase 6.
+12. Carried from earlier phases and unchanged: no shipped template marks a section required; the CV ATS badge is still the committed demo report; per-template CV output is Phase 6. Resolved in Phase 6b: the public badge is gone; the owner's own score is at /admin/cv.
 
 **What remains in Phase 5.** Education on the existing Credentials layout (a preset only, plus tests added to the Credentials checks); Data & Analytics and Product / Project Management on the existing Showcase layout (presets only).
 The gallery work shows the pattern for the new Results archetype: partials plus the optional page overrides, `Archetypes.Implemented`, theme variables read with fallbacks, a keyed list in the tests, and a before / after render proving Software and Healthcare did not move.
@@ -734,7 +734,7 @@ Found in the browser pass in code every template shares (shared, unchanged: chan
 
 Specific to this change or this step:
 11. **Only the home page differs by archetype for Credentials.** The Credentials layout has no work-page partials, so the work list, an initiative's page, About, experience, skills, qualifications, contact and the rest are the shared pages in the template's wording (an initiative's page is the shared markup, not a layout of its own).
-12. **`/cv`, `/cv.pdf` and `/og.png` are still the Software look (Phase 6).** The `/cv` rules panel shows the committed demo ATS report (`Seed/ats-report.json`), which is why it said "4 experience entries" for a 3-entry site and "Only 29% of highlight/impact lines are quantified": it describes the demo persona, not the Education starter. The sample `/cv.pdf` needs the glyph fonts the "▸" impact mark uses (the Phase 4a known gap) and was not part of the Education browser pass.
+12. **`/cv`, `/cv.pdf` and `/og.png` are still the Software look (Phase 6).** The `/cv` rules panel shows the committed demo ATS report (`Seed/ats-report.json`), which is why it said "4 experience entries" for a 3-entry site and "Only 29% of highlight/impact lines are quantified": it describes the demo persona, not the Education starter. Resolved in Phase 6b: the public badge is gone; the owner's own score is at /admin/cv. The sample `/cv.pdf` needs the glyph fonts the "▸" impact mark uses (the Phase 4a known gap) and was not part of the Education browser pass.
 13. **The starter qualification bodies are invented "Example ..." names** ("Example Teaching Council", "Example University College", "Example Local Authority", "Example First Aid Training", "Example Institute of Education"), and four of the six titles carry "(sample)" (the safeguarding and first aid ones do not). Owners replace them with their own. "Qualified Teacher registration (sample)" and "Bachelor of Education (sample)" name real kinds of qualification with a "(sample)" mark, the same precedent as the Finance note in step 3 (item 7).
 14. **Owner decision: `sensitive`.** Education is `sensitive` (guidance repeated on every editor), as Healthcare is, and unlike Marketing, Sales and Finance, which show the note on the wizard card, review step and template page only.
 15. **Held means Earned.** For the structured data a qualification is held when its stored status is Earned, as for Healthcare.
@@ -842,9 +842,120 @@ were covered by tests, not by eye, and only Finance & Accounting's HTML was scre
 ### Phase 6: CV output per template
 - Done in Phase 6a: `/cv` and `/cv.pdf` follow the template's section order, headings, status words and accent (see above). Still open:
   per-archetype QuestPDF layout variants, `/og.png`, and the PDF font gap.
-- ATS scoring computed from DB content on save (the rule scorer already exists in
-  `CvAtsRuleScorer`), stored on the profile, replacing the committed `ats-report.json`.
-  The offline console tool is kept for CI/regression use.
+- **Done in Phase 6b: the ATS score is computed on view, not stored.** It is an owner-only page (Admin > Tools > CV check, `/admin/cv`) that
+  scores the CV the site shows right now. The original "stored on the profile" wording was dropped on purpose: content is written from five
+  services plus import and template switching, and a template switch or a hidden section changes the score without any row changing, so a
+  stored value would need a hook on every path. The offline tool is kept for maintainers and writes to `artifacts/` (git-ignored).
+  Still open in Phase 6: per-archetype QuestPDF layout variants, `/og.png`, the PDF font gap.
+
+#### Phase 6b: owner-only CV check (done, pending independent review)
+
+Spec: `docs/superpowers/specs/2026-11-29-cv-check-design.md`. Plan: `docs/superpowers/plans/2026-11-29-cv-check.md`. Branch `feature/phase-6b-cv-check`
+(based on `origin/develop` at 3118c59). This is the second half of Phase 6: the ATS score now describes the signed-in owner's own CV and nobody else sees it.
+
+**Scope.** A read-only page, Admin > Tools > CV check (`/admin/cv`), scores the CV the site shows right now, from the database, in the template's own section order
+and wording. The public `/cv` no longer draws a badge or a rules panel. The committed `Seed/ats-report.json`, `CvAtsReportProvider` and its registration are gone.
+`CvAtsReport` stays because the offline tool still builds it; the tool now writes `artifacts/ats-report.json` (git-ignored) and its score for the seed data is still 80.
+
+**Decisions** (confirmed with the owner):
+1. **Owner only.** The score and findings live in the admin area. The public `/cv` shows no score, no findings and no critiques, on any template.
+2. **Rules only in the app.** The in-app check is the deterministic rule scorer: no network call, no API key, no third-party data flow. The Claude "impact and clarity"
+   review stays in `tools/CvAtsReview` for maintainers.
+3. **Computed on view, nothing stored, no migration.** The roadmap said "stored on the profile". Content is written from five services (`ContentEditor`, `ProfileEditor`,
+   `OnboardingService`, `StarterContent`, `SiteProfileProvider`) plus import and template switching, and a template switch or a hidden section changes the score without any
+   content row changing. A stored value would need a hook on every path; computing when the page opens (a few small queries) is always correct and has nothing to go stale.
+4. **"Not applicable" and rescale.** A rule whose section is not on the CV (not in `CvData.SectionOrder`) earns and costs nothing, and the score is
+   `round(earned / available * 100)`. A section that is on but empty still counts and still fails. A `CvData` with `SectionOrder == null` (the offline tool, the older scorer
+   tests) treats every rule as applicable, so those results are unchanged. The page says "N of M points" next to the score.
+5. **Menu item only.** One item "CV check" in the Tools group of the admin menu, after Backup and portability. No dashboard tile.
+
+**Files.**
+- Scorer and service: `Services/CvAtsRuleScorer.cs` (applicability, rescale, `PointsEarned` / `PointsAvailable`; `CvAtsFinding` gains a trailing `Applicable = true`), new
+  `Services/CvCheckService.cs` (scoped; builds the rows and the fix links in the template's wording: a failing row links to the editors of the sections it reads, leaving out one that is switched off; a Not applicable row links to the
+  Sections page; a passing row has no link).
+- Page and menu: new `Pages/Admin/Cv.cshtml` and `Cv.cshtml.cs`, `Services/AdminMenu.cs` (one item), `Pages/Admin/_AdminIcon.cshtml` (one icon), `Program.cs` (one registration changed).
+- Removed: the badge and panel in `Pages/Cv.cshtml`, `Services/CvAtsReportProvider.cs`, its test, `Seed/ats-report.json`.
+- Tool and docs: `tools/CvAtsReview/Program.cs` and `README.md`, `docs/cv-ats-scoring.md`, `README.md`, `docs/new-user-guide.md`, and this file.
+- Tests: `CvAtsRuleScorerTests` (an existing class that gained 11 tests), new `CvCheckServiceTests` and `CvCheckPageTests`; `AdminAccessTests` and `AdminMenuTests` adjusted for the new item; the Software `cv.html` snapshot (below).
+
+**The one public output change.** The Software `/cv` snapshot (`tests/Portfolio.Web.Tests/Snapshots/software/cv.html`) loses the `<details>` block with `ATS Score: 80/100`
+(18 lines; the block held 8 findings). Every other snapshot is untouched. The snapshot was edited by hand: running with `UPDATE_SNAPSHOTS=1` on the Windows checkout also
+rewrote 13 unrelated files with hash and favicon noise, so that route was dropped. The edit is proved by `SoftwareParityTests.DemoPersona_RendersByteForByteLikeTheSnapshots`
+passing on a true LF export (below), which compares every page snapshot byte for byte.
+
+**Tests** (real output, from a separate verifier run on `HEAD` c524395). The build succeeded with 0 errors and 1 warning (xUnit2013 in `CvCheckPageTests`, fixed afterwards: the build is now at 0 warnings from this work). The CI stylesheet check was not part of these runs; see the last bullet of this list.
+- **Working tree (CRLF, Windows):** `dotnet test Portfolio.slnx --nologo --filter "FullyQualifiedName!~ImageProcessorTests"`: **2908 run, 2906 passed, 2 failed, 0 skipped.** The two
+  failures are the known CRLF ones (known gap 10).
+- **LF export of `HEAD`** (the way CI builds it; recipe in known gap 11), same filter: **2908 run, 2908 passed, 0 failed, 0 skipped.**
+- **These totals are not the whole suite.** They exclude the `ImageProcessorTests` class (21 passing cases plus the crashing theory), because the unfiltered
+  `dotnet test Portfolio.slnx` cannot finish on the development machine (known gap 9).
+- **Committed stylesheet.** `wwwroot/css/app.css` was regenerated from a true LF export, because removing the public badge from `Pages/Cv.cshtml` removed the last use of `max-w-md` (one rule, `.max-w-md{max-width:28rem}`, is gone). The CI stylesheet check (`git diff --exit-code -- src/Portfolio.Web/wwwroot/css/app.css` after a `TailwindRequired=true` build) was verified by rebuilding the stylesheet from an LF export of the final `HEAD` and comparing it with the committed file.
+- Not run: a real SQL Server migration (this phase adds none). The tests use SQLite; the browser pass used SQL Server LocalDB.
+
+**Mutation checks** (a true LF export of `HEAD` as the scratch copy; one change at a time; the named test run on its own; the file restored from `HEAD` and compared after each; the worktree was never mutated):
+
+| # | Mutation | Test that failed | Result |
+|---|---|---|---|
+| 1 | `CvAtsRuleScorer`: the Skills rule's `applicable` argument `onSkills` becomes `true` | `CvAtsRuleScorerTests.SkillsSwitchedOff_IsNotApplicable_AndTheScoreIsRescaled` | caught |
+| 2 | `CvAtsRuleScorer`: `100d * earned / available` becomes `100d * earned / 100` | `TheScore_IsEarnedOverAvailable_RoundedToAWholeNumber` | caught |
+| 3 | `CvAtsRuleScorer`: Experience `applicable` `onExperience` becomes `onExperience && data.Experience.Count > 0` | `ExperienceOnButEmpty_FailsExperienceAndDates` | caught |
+| 4 | `CvAtsRuleScorer`: `impactApplicable` `onExperience \|\| onProjects` becomes `onExperience && onProjects` | `ExperienceSwitchedOff_MakesExperienceAndDatesNotApplicable_ButImpactStillUsesProjects` | caught |
+| 5 | `CvAtsRuleScorer`: `var projects = onProjects ? data.Projects : ...` becomes `var projects = data.Projects` | `ASectionNotOnTheCv_IsNotScored_EvenWhenItsRowsAreInTheData` | caught |
+| 6 | `CvCheckService`: the `.Where(v => v.SectionEnabled)` filter (inside `FixesFor`, which `Build` calls) deleted | `CvCheckServiceTests.AFixLink_IsLeftOut_ForASectionTheTemplateHasSwitchedOff` | caught |
+| 7 | `CvCheckService`: `status == Fail ? FixesFor(...) : []` becomes `FixesFor(...)` (fixes on every row) | `APassingOrNotApplicableRow_HasNoFixLinks` | caught |
+| 8 | `AdminMenu`: the `Item("cv", "CV check", ...)` line deleted | `CvCheckPageTests.TheMenu_HasACvCheckItem_UnderTools_ThatIsCurrentOnThePage`, and `AdminMenuTests.ProfileAndContent_AreSubMenus_ThatReachEveryPageUnderThem` and `TheGroupsAndItems_AreThoseOfTheSpec_InOrder` (3 failed of 58) | caught |
+| 9 | `Pages/Admin/Cv.cshtml.cs`: `[AllowAnonymous]` added to `CvCheckModel` | `CvCheckPageTests.AnonymousVisitors_AreSentToTheLoginPage` and `AdminAccessTests.EveryAdminPage_RequiresAuthorization_UnlessItIsExplicitlyAnonymous` | caught |
+| 10 | `Pages/Cv.cshtml` (public): `<details><summary>ATS Score: 80/100</summary></details>` put back in the button row | `ThePublicCvPage_ShowsNoScoreAtAll_ForEveryTemplate` (all 10 template keys) | caught |
+| 11 | `Program.cs`: the `CvAtsReportProvider` registration put back, with the class restored from `efbeb5b~1` | `NothingInTheApp_ReadsTheCommittedReport_OrNamesItsProvider` (it lists the two offending files) | caught |
+
+All 11 were caught and none survived, so no test was added or tightened.
+
+**Looked at in the running app.** An export of `HEAD` was built and served with Kestrel and driven with a real browser (headless Chromium). The app has no SQLite provider (the tests
+use SQLite), so each site ran on its own throwaway SQL Server LocalDB database. Site A was the demo site (setup, then "Skip setup", which loads the demo persona); site B was a fresh wizard
+site (Education template, "Add sample content for school teacher", Publish). Both used throwaway credentials.
+- **Demo site:** CV check opened from the menu (Tools, current item marked); h1 "CV check", score 80, "80 of 100 points available. 1 check to fix."; Impact is Fix ("Only 29% of
+  highlight/impact lines are quantified") with links "Edit experience" and "Edit work"; following "Edit experience" opened the experience editor.
+- **Hide Skills** at Sections: score 78, "70 of 90 points available", the Skills row "Not applicable: the skills section is not on your CV." (70 / 90 rounds to 78; at that time the row had no link, and it now links to the Sections page, after the final whole-branch review). Skills was switched
+  back on; the score was not re-read right after, but the later 1280 px and keyboard runs show the Skills row as Pass ("6 skill groups").
+- **Education site:** the site's own Experience page lists 3 entries, and the CV check says "3 experience entries, all with Company/Title/Start"; score 65, 2 checks to fix (Contact: only an email was
+  entered; Impact: 0% quantified) with links in the template's words ("Edit teaching experience", "Edit curriculum & initiatives"); none of the demo's numbers (4 entries, 29%, 192 characters,
+  6 groups, 80) appear.
+- **Anonymous `/cv`** on both sites: no "ATS", no score, no "quantif", no `<details>`; only "Download PDF" and "Print". **`/admin/cv` signed out** answers 302 to `/admin/login?returnUrl=%2Fadmin%2Fcv`
+  on both sites (the trailing-slash form too).
+- **Keyboard** (demo site, 1280 px, light): focus order Skip to content, the sidebar (CV check marked current), then the breadcrumb, "your CV page" (the link in the lede), "View your CV", "Download PDF", "Edit experience", "Edit work";
+  the table has no tab stops except the fix links; Enter on the skip link set `#main-content` and the next Tab landed in main. Links show a 2.5 px blue outline; buttons and `summary` elements show the
+  browser's default ring.
+- **Widths** 390, 768 and 1280 px, light and dark, page overflow measured as `scrollWidth - clientWidth`: 0 at 390 and 1280 on both sites, and 0 at 768 on the demo site; **24 px at 768 on the
+  Education site** (known gap 1). The console showed 0 errors across the session (2 font-preload warnings from the wizard preview).
+- **Screenshots actually opened:** the demo CV check at 1280 px, with Skills hidden at 1280 px, and at 390 and 768 px (light and dark); the Education CV check at 768 px (light), 1280 px (light) and 390 px (dark);
+  the Education Experience editor; both anonymous `/cv` pages (top part); four focus-state shots (skip link, edit link, Sign out, a summary). **Measured from the DOM only, not looked at:** the Education
+  site's 390 px light, 768 px dark and 1280 px dark screenshots and the demo site's 1280 px dark one, the 620 to 1024 px width sweep, the focus order and focus-style values, the computed colours, the `/cv` text
+  searches, the redirects, the console counts and the accessibility snapshot of the table at 390 px.
+- **Not looked at:** `/cv.pdf` (known gap 8) and the Contact row passing on site B.
+
+**Known gaps and owner decisions:**
+1. **Owner decision: table overflow at 641 to 840 px.** The new page's table does not fit its card between about 641 and 840 px (on the Education site it sticks out by 15 px at 800 px and about 5 px at 820 px, and fits from 840 px). With long fix-link text, such as the Education template's, the page scrolls
+   sideways: 24 px at 768 px and up to 131 px at 660 px (91 at 700, 11 at 780); on the demo site the table sticks out of the card by about 13 px at 768 px. Page scrolling (as opposed to the table sticking out of its card) happens between 660 and about 800 px; there is no page overflow at 640 px and below (the
+   table is stacked) or from 800 px up. It is the shared `.adm-table` style, not new CSS from this phase: the Projects admin page also scrolls sideways at 700 px (86 px on the Education site). Fixing it needs
+   CSS and was not done; the brief ruled out inline styles (CSP) and CSS written without telling the owner.
+2. The focused "Skip to content" link has the same text and background colour (rgb(29,78,216) in light, rgb(96,165,250) in dark), so its label is unreadable while focused. It is `.adm-skip` in the shared admin
+   layout (`_AdminLayout.cshtml`), pre-existing, and not changed here.
+3. At 390 px the stacked table shows no visible column labels ("Result", "What we found"); the rows read name, result, message, links. Screen-reader table semantics are intact.
+4. The rule messages are generic, not in the template's words ("3 experience entries, all with Company/Title/Start", "highlight/impact lines" on the Education site); only the section names in the fix links use the
+   template's wording. The rules are the same for every template.
+5. `PortfolioContentService` returns empty lists when a query throws, so a database failure shows a low score instead of an error. Not changed.
+6. "Quantified" is a digit-or-currency proxy; the `Mon YYYY` date format, the 220-character limit per line (highlight, project summary, impact line) and the 40 to 500 character profile summary rule are kept as they were.
+7. There is no in-app Claude review; it stays in `tools/CvAtsReview`.
+8. `/cv.pdf`, linked from the page, still needs the glyph fonts (the Phase 4a gap, wider than the missing `▸`, see Phase 6a). It was not opened in this pass.
+9. **Test-run caveat.** The full `dotnet test Portfolio.slnx` cannot finish on the development machine: `ImageProcessorTests.Anything_ThatIsNotAnAllowedRasterImage_IsRejected` crashes the test host
+   (four unfiltered attempts aborted after 1305, 2193, 1807 and 2183 tests). It is pre-existing: the verifier reported the same crash on a clean export of the merge base 3118c59, and this branch touches neither
+   `ImageProcessor.cs` nor `tests/Portfolio.Web.Tests/Uploads`. The other cases of that class pass when run by themselves. The recorded totals exclude the `ImageProcessorTests` class
+   (`--filter "FullyQualifiedName!~ImageProcessorTests"`) and are therefore not the whole suite. Whether CI hits the same crash is not known.
+10. The two CRLF-working-tree failures on Windows: `SoftwareParityTests.DemoPersona_RendersByteForByteLikeTheSnapshots` and
+    `OnboardingAccessibilityAccentTests.WithNoAccentPicked_ThePublicPageHasNoAccentOverride`. Both pass on an LF export.
+11. **Note for future phases: an LF export on Windows.** Plain `git archive HEAD | tar -x` gives CRLF files on a Windows checkout (`* text=auto` and `core.autocrlf=true`), so the "LF export" still fails the same two
+    tests (2906 passed, the same 2 failed). Use `git -c core.autocrlf=false -c core.eol=lf archive HEAD | tar -x -C <dir>`. The plan's Task 6 recipe was corrected.
+12. No real SQL Server migration was run, because none was added; the browser pass did use SQL Server LocalDB.
 
 ### Phase 7: Cleanup and docs
 - Update README, `new-user-guide.md`, `CONTRIBUTING.md` (the "no content in Razor pages" rule
