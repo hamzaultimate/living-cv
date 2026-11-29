@@ -1,8 +1,9 @@
 # Living CV — a database-backed portfolio template
 
 A **portfolio & living-CV** web app built with ASP.NET Core Razor Pages, designed to double as
-proof of the skills it describes. Content lives in the database (seeded from JSON) and identity
-lives in configuration — so you can make it your own **without touching the code**.
+proof of the skills it describes. Everything you publish lives in the database and is edited in
+the browser, through a setup wizard and an admin area, so you can make it your own **without
+touching the code**.
 
 It ships with a **fictional demo persona ("Alex Rivera")** so every feature is populated and
 testable the moment you run it. Swap in your own details to make it yours.
@@ -31,13 +32,15 @@ testable the moment you run it. Swap in your own details to make it yours.
   content, with links to fix each one; no API calls or keys
 - `og.png` share image, `sitemap.xml`, `robots.txt`, and schema.org JSON-LD (`Person`,
   `WebSite`, `BreadcrumbList`, `CreativeWork`, `BlogPosting`) — all generated
-- Optional **GA4 analytics** via `Site.GoogleAnalyticsId` — omitted entirely when unset, and
+- Optional **GA4 analytics** (a Google Analytics ID on the profile page) — omitted entirely when unset, and
   auto-disabled on `dev.*` subdomains so local/dev traffic never reaches production analytics
-- **Seed-if-empty JSON seeder** — each table is filled from its seed file only when it has no
-  rows; existing rows are never updated or deleted. Seeding happens at the first start-up only:
-  once that first pass has finished (recorded in the database), a table you empty stays empty
-  across restarts. Set `Seed:Mode=Authoritative` to make the seed files the source of truth instead
-  (rows are added / updated / removed to match, at every start)
+- **Starter content seeder** — a database with no content is filled from the JSON seed files (the demo
+  persona), table by table, only when a table has no rows; existing rows are never updated or deleted.
+  Seeding happens at the first start-up only: once that first pass has finished (recorded in the
+  database), a table you empty stays empty across restarts. `Seed:Mode=Authoritative` is an advanced
+  opt-in for forks that manage content as files: it makes the seed files the source of truth at every
+  start and discards edits made in the admin (see
+  [the new user guide](docs/new-user-guide.md#advanced-managing-content-as-files))
 - **Owner admin** at `/admin`: one-time `/setup` (gated by a `Setup:Key`) creates the single owner account;
   cookie sign-in with lockout, a profile editor, editors for the home page introduction, the headline metrics and the About page
   (in your template's wording, refusing a stale tab instead of overwriting it), a sections page (`/admin/sections`) to show, hide, rename and reorder
@@ -109,27 +112,25 @@ For a fuller walkthrough, see [docs/new-user-guide.md](docs/new-user-guide.md).
 
 ## Make it yours
 
-Everything personal lives in two places — **no code changes required**:
+You do not edit a file to make the site yours. Everything personal is entered in the browser:
 
-1. **Identity & copy** → the `"Site"` section of `src/Portfolio.Web/appsettings.json`
-   (name, role, hero text, metrics, About narrative, contact links, `PhotoUrl`). These values are
-   the defaults: on first run with a database they are copied into a profile row, which is read
-   from then on (without a database the config values are used directly).
-2. **Content** → edit experience, skills, work, certifications, talks, testimonials and blog posts in the browser at `/admin/content`.
-   The demo persona a fresh database starts with comes from the JSON files in
-   `src/Portfolio.Data/Seed/` (`projects`, `experiences`, `skills`, `certifications`, `talks`, `blog`, `testimonials`).
-   Each file has a header comment describing its shape. They seed an empty database; to re-apply
-   edited files to a populated one, set `Seed:Mode=Authoritative` (emptying the tables does not re-seed them), or build a JSON file and load it
-   at `/admin/transfer` (the same format an export writes) without touching the seed files.
+1. **Claim the site.** Give the app a `Setup__Key` (16 or more random characters, on the server only), start it and open
+   `/setup` once to create the owner account. See [Claim the site](docs/new-user-guide.md#3-claim-the-site-and-use-the-admin).
+2. **Run the setup wizard** at `/admin/welcome` (it opens right after `/setup`): pick a template, enter your basics, add a
+   photo, choose an accent colour and starter content, and publish. Nothing is public until you publish.
+3. **Keep editing** at `/admin`: the profile, the home page introduction, metrics and About page, the sections, the
+   template, the photo, and every list of content at `/admin/content`. Move content between sites with the export and
+   import at `/admin/transfer`.
 
-After the first run you can also edit the profile and upload your photo in the browser at `/admin`
-(see [Claim the site](docs/new-user-guide.md#3-claim-the-site-and-use-the-admin)); the database then
-holds your edits and `Site` is only the starting point. Uploaded photos are stored in `Uploads:Path`
-(default `App_Data/uploads`), which must be a persistent folder that your deploy does not replace.
+The `"Site"` section of `src/Portfolio.Web/appsettings.json` and the JSON files in `src/Portfolio.Data/Seed/` hold the
+demo persona. They only start an empty database and serve as the fallback when the database cannot be read; once the
+database holds your profile, editing them changes nothing unless you opt in to `Seed:Mode=Authoritative` (advanced: it
+overwrites your admin edits at every start, see [the new user guide](docs/new-user-guide.md#advanced-managing-content-as-files)).
 
-Otherwise, add images under `src/Portfolio.Web/wwwroot/img/` and set `Site:PhotoUrl`.
+Uploaded pictures are stored in `Uploads:Path` (default `App_Data/uploads`). That folder has to survive every deploy: see
+[Deploying with persistent uploads](docs/deploying-with-persistent-uploads.md).
 
-To enable GA4 analytics, set `Site:GoogleAnalyticsId` to your Measurement ID (`G-XXXXXXXXXX`);
+GA4 analytics is opt-in: enter your Measurement ID (`G-XXXXXXXXXX`) in the Google Analytics ID field at `/admin/profile`;
 leave it blank to ship with no analytics script at all. See
 [docs/seo-analytics.md](docs/seo-analytics.md) for how structured data and analytics are wired up.
 
@@ -148,8 +149,12 @@ Set the production database via the `ConnectionStrings__Default` environment var
 `appsettings.Production.json`). **Never commit real credentials.**
 
 To create the owner account on a fresh deployment, also set `Setup__Key` (a long random value, server
-side only) and open `/setup` once. Keep `Uploads:Path` on a persistent folder. Details in the
+side only), open `/setup` once, then remove the key. Details in the
 [new user guide](docs/new-user-guide.md#3-claim-the-site-and-use-the-admin).
+
+A deploy must keep the database and the uploads folder (`Uploads:Path`); the default folder survives only some
+deployment methods. Read [Deploying with persistent uploads](docs/deploying-with-persistent-uploads.md) before your
+first deploy. The bundled Azure Pipelines definition in `pipelines/` deploys over FTPS.
 
 ## Project structure
 
@@ -163,12 +168,13 @@ src/Portfolio.Web/                ASP.NET Core Razor Pages app
   wwwroot/img/starter/<key>/      Bundled placeholder pictures used by a template's sample content
   Security/                       Owner account, cookie sign-in, setup key gate, reset-owner command
   Uploads/                        Image processing (SkiaSharp re-encode) and upload storage
-  appsettings.json                Default site identity and public content
+  appsettings.json                First-run defaults and fallback identity (the "Site" section); content is edited in the admin
 src/Portfolio.Data/               EF Core entities, migrations, and JSON seed data
-  Seed/                           Seed content (edit these to change the site)
+  Seed/                           Starter content for an empty database (the demo persona)
   Seeding/PortfolioSeeder.cs      Seeder (seed-if-empty, or authoritative upsert-by-natural-key)
 tests/Portfolio.Web.Tests/        Unit tests
 tools/CvAtsReview/                Maintainers' offline ATS review tool (optional Claude review)
+pipelines/                        Azure Pipelines definition (FTPS deploy)
 docs/                             Notes, design system, and onboarding guides
 ```
 
