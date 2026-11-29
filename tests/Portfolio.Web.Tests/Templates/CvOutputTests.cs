@@ -174,14 +174,17 @@ public class CvOutputTests
     }
 
     [Fact]
-    public void ThePdf_RendersWithTheBundledFonts_IncludingTheImpactMarker()
+    public void ThePdf_RendersWithTheBundledFonts_ForEveryPreset_WithGlyphCheckingOn()
     {
         var previous = QuestPDF.Settings.ThrowOnMissingTextGlyphs;
         QuestPDF.Settings.ThrowOnMissingTextGlyphs = true; // here a missing glyph must fail
         try
         {
-            var bytes = new CvDocument(FullData()).GeneratePdf();
-            Assert.Equal("%PDF", Encoding.Latin1.GetString(bytes, 0, 4));
+            foreach (var style in new[] { CvPdfStyle.Showcase, CvPdfStyle.Credentials, CvPdfStyle.Gallery, CvPdfStyle.Results })
+            {
+                var bytes = new CvDocument(FullData(style)).GeneratePdf();
+                Assert.Equal("%PDF", Encoding.Latin1.GetString(bytes, 0, 4));
+            }
         }
         finally { QuestPDF.Settings.ThrowOnMissingTextGlyphs = previous; }
     }

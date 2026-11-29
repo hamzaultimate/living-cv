@@ -334,7 +334,7 @@ Implementation notes for 4a (decisions worth reviewing):
   would refill emptied tables once). `LegacySeedPinTests` replays the start-up step after delete-all for legacy, published, skipped and Authoritative
   sites over every content table (add new tables to its list).
 - **Known gaps.** The CV PDF of a project that has impact lines cannot be rendered on a host without the fonts it names (the "▸" glyph; the same limit the
-  earlier tests note), so the end-to-end test builds a project without impact lines for the PDF check. The editors have not been run against a real SQL
+  earlier tests note) (closed in Phase 6c), so the end-to-end test builds a project without impact lines for the PDF check. The editors have not been run against a real SQL
   Server (tests and the browser check use SQLite). Parallel requests from one client against the test host's single shared in-memory SQLite connection ended
   with the session rejected (probably the session check failing closed on a busy connection; not investigated further), so the tests issue requests one at a time.
 - **For 4b / 4c.** 4b adds editors for blog posts, talks and testimonials, hero / metrics / About editing, and section on/off and ordering; the content
@@ -590,7 +590,7 @@ link names, reduced motion); no inline script, handler or player in the partials
 2. Only the home, work and case-study pages differ by archetype. About, experience, skills, certifications, blog, talks and contact are shared pages in the template's wording, so a gallery site's About page is not image-led.
 3. A video file used as a cover or picture is shown as a link, not played, in the gallery layout (the other layouts still play it); there is no poster field, so the cover image is the poster.
 4. The grid uses auto-fit, so a few cards stretch to fill the row (capped by `--gallery-card-max`). An earlier auto-fill version left the right quarter empty for three cards.
-5. The sample `/cv.pdf` cannot be produced on a host without the fonts the "▸" impact glyph needs (the Phase 4a known gap); the tests check `/cv` for sample content and `/cv.pdf` on a blank site.
+5. The sample `/cv.pdf` cannot be produced on a host without the fonts the "▸" impact glyph needs (the Phase 4a known gap) (closed in Phase 6c); the tests check `/cv` for sample content and `/cv.pdf` on a blank site.
 6. A project with no cover shows the initials tile even if it has pictures in its gallery (the first picture is not promoted to a cover). The gallery home has no GitHub button (the profile's GitHub link is shown only by the showcase layout and the contact page).
 7. The starter pictures are abstract placeholders, not photographs; owners replace them in the project editor. SVGs are served as static files only; uploads stay raster (SVG upload is still refused).
 8. Not run against a real SQL Server (no migration was added); no browser pass on the new admin pages. Screenshots were checked for the Design & UX home and case-study pages (light) and the Photography & Film home (dark) only.
@@ -636,7 +636,7 @@ The gallery work shows the pattern for the new Results archetype: partials plus 
 4. "Download CV" and "LinkedIn" stay fixed words on the gallery and credentials heroes and "All" on the gallery's filter chip (only the results layout reads them from copy); these are Software-parity or step-1 decisions.
 5. The lead figure on a card comes from the first impact line only; a first line such as "9 sites signed" shows "9" large. Owners control it by how they word the line. Only one lead result is shown per card.
 6. The client strip comes from the `org` field only (not from Experience companies or testimonials), so a site with no client names has no strip.
-7. Carried from earlier phases and unchanged: the lightbox has no focus trap and the mobile menu ignores Escape (shared `site.js`); `/cv.pdf` cannot be produced on a host without the fonts the "▸" glyph needs, so sample `/cv` is tested and `/cv.pdf` on a blank site; video items cannot be created in the admin; not run against a real SQL Server (no migration); no browser pass on the new admin pages; screenshots checked for the two home pages and one case study only; per-template CV output is Phase 6.
+7. Carried from earlier phases and unchanged: the lightbox has no focus trap and the mobile menu ignores Escape (shared `site.js`); `/cv.pdf` cannot be produced on a host without the fonts the "▸" glyph needs (closed in Phase 6c), so sample `/cv` is tested and `/cv.pdf` on a blank site; video items cannot be created in the admin; not run against a real SQL Server (no migration); no browser pass on the new admin pages; screenshots checked for the two home pages and one case study only; per-template CV output is Phase 6.
 
 **What remains in Phase 5.** Education on the existing Credentials layout (a preset only, plus tests added to the Credentials checks); Data & Analytics and Product / Project Management on the existing Showcase layout (presets only). Finance & Accounting followed as a preset on the results layout (see "Phase 5 step 3").
 
@@ -668,7 +668,7 @@ The gallery work shows the pattern for the new Results archetype: partials plus 
 3. Entity and client names in the strip are coined single words with no "(fictional)" mark and no trademark or web search was possible, as in step 2; owners replace them. "Wexcombe" is also an English place name. Qualification bodies are invented "Example ..." names and employers are marked "(fictional)".
 4. "Held" for the structured data means the stored status is Earned, as for Healthcare.
 5. The starter pictures are abstract placeholders in the dark palette, so on the light theme the covers are dark panels; owners replace them in the project editor.
-6. Only the home, work and case-study pages differ by archetype; About, experience, skills, qualifications, notes and contact are shared pages in the template's wording. `/cv`, `/cv.pdf` and `/og.png` are the Software look (Phase 6). The sample `/cv.pdf` needs the glyph fonts (a Phase 4a known gap); `/cv` is tested.
+6. Only the home, work and case-study pages differ by archetype; About, experience, skills, qualifications, notes and contact are shared pages in the template's wording. `/cv`, `/cv.pdf` and `/og.png` are the Software look (Phase 6). The sample `/cv.pdf` needs the glyph fonts (a Phase 4a known gap) (closed in Phase 6c); `/cv` is tested.
 7. **Owner decision: "Chartered Accountant qualification (sample)".** The sample uses a protected professional designation, following the Healthcare starter's precedent of naming real kinds of qualification with a "(sample)" mark; rename it if that is not wanted.
 8. **Notes in the menu.** With the sample content the menu lists "notes" and its page is empty ("Notes coming soon."), as Sales & Business Development's "insights" and Marketing & Content's "notes" do. Turning the section off by default in all three, or hiding an enabled section that has no entries from the menu, would be a decision for all results presets.
 9. **`/cv` is the target of "View my full CV" and is still the Software page.** It lists Experience, Skills, Engagements and then Qualifications last (a fixed order, not the menu's), and the HTML page prints the stored status word, "(InProgress)" or "(Planned)", instead of the manifest's wording ("Studying", "Next up"); the PDF uses the manifest's words. `Cv.cshtml` also has an inline `onclick="window.print()"` that predates this work and is shared by every template; none of it was changed. Phase 6.
@@ -734,7 +734,7 @@ Found in the browser pass in code every template shares (shared, unchanged: chan
 
 Specific to this change or this step:
 11. **Only the home page differs by archetype for Credentials.** The Credentials layout has no work-page partials, so the work list, an initiative's page, About, experience, skills, qualifications, contact and the rest are the shared pages in the template's wording (an initiative's page is the shared markup, not a layout of its own).
-12. **`/cv`, `/cv.pdf` and `/og.png` are still the Software look (Phase 6).** The `/cv` rules panel shows the committed demo ATS report (`Seed/ats-report.json`), which is why it said "4 experience entries" for a 3-entry site and "Only 29% of highlight/impact lines are quantified": it describes the demo persona, not the Education starter. The sample `/cv.pdf` needs the glyph fonts the "▸" impact mark uses (the Phase 4a known gap) and was not part of the Education browser pass.
+12. **`/cv`, `/cv.pdf` and `/og.png` are still the Software look (Phase 6).** The `/cv` rules panel shows the committed demo ATS report (`Seed/ats-report.json`), which is why it said "4 experience entries" for a 3-entry site and "Only 29% of highlight/impact lines are quantified": it describes the demo persona, not the Education starter. The sample `/cv.pdf` needs the glyph fonts the "▸" impact mark uses (the Phase 4a known gap) (closed in Phase 6c) and was not part of the Education browser pass.
 13. **The starter qualification bodies are invented "Example ..." names** ("Example Teaching Council", "Example University College", "Example Local Authority", "Example First Aid Training", "Example Institute of Education"), and four of the six titles carry "(sample)" (the safeguarding and first aid ones do not). Owners replace them with their own. "Qualified Teacher registration (sample)" and "Bachelor of Education (sample)" name real kinds of qualification with a "(sample)" mark, the same precedent as the Finance note in step 3 (item 7).
 14. **Owner decision: `sensitive`.** Education is `sensitive` (guidance repeated on every editor), as Healthcare is, and unlike Marketing, Sales and Finance, which show the note on the wizard card, review step and template page only.
 15. **Held means Earned.** For the structured data a qualification is held when its stored status is Earned, as for Healthcare.
@@ -839,9 +839,34 @@ available here (`DocumentDrawingException`). The tests turn `ThrowOnMissingFontF
 `/cv.pdf` may fail the same way on any host without Arial (the "PDF font gap" is wider than the missing `▸` glyph and needs its own look). The other six templates' `/cv` pages
 were covered by tests, not by eye, and only Finance & Accounting's HTML was screenshotted.
 
+#### Phase 6c: PDF fonts and per-archetype CV layouts (done, pending independent review)
+
+Spec: `docs/superpowers/specs/2026-11-29-pdf-fonts-and-layouts-design.md`. Plan: `docs/superpowers/plans/2026-11-29-pdf-fonts-and-layouts.md`.
+Branch `feature/phase-6c-pdf-fonts-layouts`. Recorded before the independent review.
+
+**Run.** `dotnet build Portfolio.slnx -p:TailwindRequired=true`: 0 warnings, 0 errors. `dotnet test Portfolio.slnx --filter "FullyQualifiedName!~ImageProcessorTests" --no-build`:
+2900 tests, 2898 passed, 2 failed, in 8 m 17 s. `ImageProcessorTests` was excluded on purpose (it crashes the test host on this Windows machine). The two failures are the known
+CRLF-only ones on this checkout, not caused by this phase: `SoftwareParityTests.DemoPersona_RendersByteForByteLikeTheSnapshots` (the snapshot files are compared byte for byte and the
+working tree has CRLF line endings) and `OnboardingAccessibilityAccentTests.WithNoAccentPicked_ThePublicPageHasNoAccentOverride` (its regex expects `
+` after the stylesheet link).
+`CvOutputTests.ThePdf_RendersWithTheBundledFonts_ForEveryPreset_WithGlyphCheckingOn` renders all four presets with glyph checking on and passes.
+
+**Looked at.** The four preview PNGs (one per preset, the demo fixture, page 1, written by `CvPdfPreviewTests` when `CV_PDF_PREVIEW_DIR` is set; 110 dpi), each opened and viewed:
+Showcase shows the "▸" marker as a real triangle in the bullets and the project metrics, accent name line and a thin accent rule under the header, accent headings with a grey rule;
+Credentials has a solid accent bar above the name, contacts on separate lines, white-on-accent heading blocks with readable text and round bullets; Gallery has accent heading text with
+no rule under the headings, an en-dash marker and one thin rule under the header; Results has a solid accent bar above the name, accent headings with a grey rule and round bullets.
+Nothing overlapped or clipped at the page edges in any of them.
+
+**Not looked at.** Only page 1 of a short demo CV was viewed, so a CV that runs onto a second page was not seen on any preset; no real owner's data, no right-to-left or
+long-name content, and the `/cv.pdf` route in a running browser were not looked at (the PDFs were rendered by the test, not downloaded from the app). The text-extraction order check
+(Task 6 of the plan) is not included: it needs a test-only PDF text package and awaits approval to add one. `/og.png` was not changed to take the template's look.
+
 ### Phase 6: CV output per template
-- Done in Phase 6a: `/cv` and `/cv.pdf` follow the template's section order, headings, status words and accent (see above). Still open:
-  per-archetype QuestPDF layout variants, `/og.png`, and the PDF font gap.
+- Done in Phase 6a: `/cv` and `/cv.pdf` follow the template's section order, headings, status words and accent (see above).
+- Done in Phase 6c: the PDF font gap is closed (Inter and a small symbol font ship under `Assets/Fonts`; QuestPDF reads no system fonts, so
+  `/cv.pdf` and `/og.png` no longer fail on a host without Arial) and `/cv.pdf` has one preset per layout archetype (`CvPdfStyle`:
+  header, type scale, heading treatment, impact marker, contacts). Spec: `docs/superpowers/specs/2026-11-29-pdf-fonts-and-layouts-design.md`.
+  Software's PDF changed only by its font. Still open: `/og.png` taking the template's look.
 - ATS scoring computed from DB content on save (the rule scorer already exists in
   `CvAtsRuleScorer`), stored on the profile, replacing the committed `ats-report.json`.
   The offline console tool is kept for CI/regression use.
