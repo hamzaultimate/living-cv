@@ -94,4 +94,14 @@ public class OgImageTests
         foreach (var style in All)
             Assert.Single(Render(style, name: name, role: role, domain: domain, tagline: tagline));
     }
+
+    [Fact]
+    public void Text_WithManyLineBreaks_StaysOnOneCard_OnEveryPreset()
+    {
+        var lines = string.Join("\n", Enumerable.Repeat("Line of owner text", 12));
+        var domain = "OWNER\nEXAMPLE\nSECOND\nTHIRD";
+
+        foreach (var style in All)
+            Assert.Single(Render(style, name: lines, role: lines, domain: domain, tagline: lines));
+    }
 }

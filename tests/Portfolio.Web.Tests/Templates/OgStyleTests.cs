@@ -84,6 +84,15 @@ public class OgStyleTests
         Assert.Equal("#a78bfa", OgStyle.Showcase.AccentFor("#5b21b6", "#a78bfa"));
     }
 
+    [Fact]
+    public void AccentFor_TheDarkCard_IgnoresAPickedToneThatIsItselfTooDark()
+    {
+        var drawn = OgStyle.Showcase.AccentFor("#1D4ED8", "#101010");
+
+        Assert.NotEqual("#101010", drawn);
+        Assert.True(OgStyle.Contrast(drawn, OgStyle.Showcase.Background) >= OgStyle.MinContrast);
+    }
+
     [Theory]
     [InlineData("not a colour")]
     [InlineData("")]

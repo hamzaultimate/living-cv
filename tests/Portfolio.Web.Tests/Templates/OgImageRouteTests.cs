@@ -33,7 +33,7 @@ public class OgImageRouteTests
         var owner = await ContentFlow.BlankSiteAsync(app);
         var visitor = app.NewClient();
         var before = await visitor.GetByteArrayAsync("/og.png");
-        Assert.Equal(before, await visitor.GetByteArrayAsync("/og.png")); // unchanged profile: the same image
+        Assert.Equal(before, await visitor.GetByteArrayAsync("/og.png")); // unchanged profile: the second fetch is the cached image
 
         Assert.Equal(HttpStatusCode.Redirect, (await DemoSite.SwitchTemplateAsync(owner, "healthcare")).StatusCode);
 
