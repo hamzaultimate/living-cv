@@ -27,7 +27,7 @@ public class AdminMenuTests
         Assert.Equal(["dashboard"], model.Groups[0].Items.Select(i => i.Key));
         Assert.Equal(["profile", "content"], model.Groups[1].Items.Select(i => i.Key));
         Assert.Equal(["template", "sections"], model.Groups[2].Items.Select(i => i.Key));
-        Assert.Equal(["wizard", "transfer"], model.Groups[3].Items.Select(i => i.Key));
+        Assert.Equal(["wizard", "transfer", "cv"], model.Groups[3].Items.Select(i => i.Key));
     }
 
     [Fact]
@@ -47,6 +47,8 @@ public class AdminMenuTests
         Assert.Equal("/admin/sections", Find(model, "sections").Url);
         Assert.Equal("/admin/welcome", Find(model, "wizard").Url);
         Assert.Equal("/admin/transfer", Find(model, "transfer").Url);
+        Assert.Equal("/admin/cv", Find(model, "cv").Url);
+        Assert.Equal("CV check", Find(model, "cv").Label);
     }
 
     [Fact]

@@ -102,7 +102,10 @@ var report = new CvAtsReport(
     aiResult?.Critiques ?? new List<string>(),
     DateTimeOffset.UtcNow);
 
-var outputPath = Path.Combine(seedDir, "ats-report.json");
+// Not committed and not read by the web app: the in-app check at /admin/cv computes the owner's score itself. This file is for maintainers (the AI half, regression runs).
+var outputDir = Path.Combine(repoRoot, "artifacts");
+Directory.CreateDirectory(outputDir);
+var outputPath = Path.Combine(outputDir, "ats-report.json");
 await File.WriteAllTextAsync(outputPath, JsonSerializer.Serialize(report, new JsonSerializerOptions(JsonSerializerDefaults.Web) { WriteIndented = true }));
 
 if (aiResult is null)
