@@ -196,6 +196,44 @@ public class CvOutputTests
         Assert.Equal("%PDF", Encoding.Latin1.GetString(bytes, 0, 4));
     }
 
+    private static string TextOf(byte[] pdf)
+    {
+        using var doc = UglyToad.PdfPig.PdfDocument.Open(pdf);
+        return string.Join("\n", doc.GetPages().Select(p => p.Text));
+    }
+
+    /// <summary>One template per archetype: showcase, credentials, gallery, results.</summary>
+    [Theory]
+    [InlineData("software")]
+    [InlineData("healthcare")]
+    [InlineData("design-ux")]
+    [InlineData("finance-accounting")]
+    public async Task TheServedPdfText_ListsTheTemplatesHeadingsInOrder(string key)
+    {
+        using var app = new AdminApp();
+        await ApplyContentAsync(app, key);
+        var cv = new TemplateCatalog(TemplatesDir).Get(key).Copy.Cv;
+
+        var text = TextOf(await app.NewClient().GetByteArrayAsync("/cv.pdf"));
+
+        // Each heading must be found at or after the previous one: the sections come out in the template's order, as real text.
+        var from = 0;
+        foreach (var section in CvManifestTests.Expected[key].Order)
+        {
+            var heading = HeadingOf(cv, section);
+            var at = text.IndexOf(heading, from, StringComparison.Ordinal);
+            Assert.True(at >= 0, $"{key}: '{heading}' not found in the PDF text after position {from}.");
+            from = at + heading.Length;
+        }
+    }
+
+    [Fact]
+    public void ThePdfText_HoldsTheImpactMarkerAsText_ForEveryPreset()
+    {
+        foreach (var style in new[] { CvPdfStyle.Showcase, CvPdfStyle.Credentials, CvPdfStyle.Gallery, CvPdfStyle.Results })
+            Assert.Contains($"{style.Marker}  9 sites", TextOf(new CvDocument(FullData(style)).GeneratePdf()).Replace(' ', ' '));
+    }
+
     [Fact]
     public void ThePdf_WithNoOrderAndNoAccent_IsThePdfOfTodaysDefaults()
     {

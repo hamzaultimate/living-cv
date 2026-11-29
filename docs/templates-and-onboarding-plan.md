@@ -845,7 +845,7 @@ Spec: `docs/superpowers/specs/2026-11-29-pdf-fonts-and-layouts-design.md`. Plan:
 Branch `feature/phase-6c-pdf-fonts-layouts`. Recorded before the independent review.
 
 **Run.** `dotnet build Portfolio.slnx -p:TailwindRequired=true`: 0 warnings, 0 errors. `dotnet test Portfolio.slnx --filter "FullyQualifiedName!~ImageProcessorTests" --no-build`:
-2911 tests, 2909 passed, 2 failed, in 8 m 43 s (after the review fixes; the focused run of `PdfFontsTests`, `CvPdfStyleTests`, `CvOutputTests` and `CvPdfGlyphTests` was 72 tests, 72 passed). `ImageProcessorTests` was excluded on purpose (it crashes the test host on this Windows machine). The two failures are the known
+2911 tests, 2909 passed, 2 failed, in 8 m 43 s (after the review fixes; the focused run of `PdfFontsTests`, `CvPdfStyleTests`, `CvOutputTests` and `CvPdfGlyphTests` was 72 tests, 72 passed; after Task 6 added five text-extraction tests, the same focused run was 77 tests, 77 passed). `ImageProcessorTests` was excluded on purpose (it crashes the test host on this Windows machine). The two failures are the known
 CRLF-only ones on this checkout, not caused by this phase: `SoftwareParityTests.DemoPersona_RendersByteForByteLikeTheSnapshots` (the snapshot files are compared byte for byte and the
 working tree has CRLF line endings) and `OnboardingAccessibilityAccentTests.WithNoAccentPicked_ThePublicPageHasNoAccentOverride` (its regex expects `\n` after the stylesheet link).
 `CvPdfGlyphTests` (its own non-parallel xunit collection, because glyph checking is a process-wide setting that every host boot resets) renders all four presets, and every shipped
@@ -859,7 +859,7 @@ Nothing overlapped or clipped at the page edges in any of them.
 
 **Not looked at.** Only page 1 of a short demo CV was viewed, so a CV that runs onto a second page was not seen on any preset; no real owner's data, no right-to-left or
 long-name content, and the `/cv.pdf` route in a running browser were not looked at (the PDFs were rendered by the test, not downloaded from the app). The text-extraction order check
-(Task 6 of the plan) is not included: it needs a test-only PDF text package and awaits approval to add one. `/og.png` was not changed to take the template's look.
+(Task 6 of the plan) is included: the test-only package PdfPig 0.1.11 (Apache-2.0) was added to `tests/Portfolio.Web.Tests` with the owner's approval. `/og.png` was not changed to take the template's look.
 
 **Known gaps.** Owner text in scripts the bundled fonts lack (CJK, Arabic, Hebrew, Indic, Thai, emoji) prints as replacement boxes or blanks in `/cv.pdf` and `/og.png`, and ATS text
 extraction loses those characters too, with no signal to the owner. This is the deliberate price of `ThrowOnMissingTextGlyphs = false` (the alternative is HTTP 500 for the whole PDF).
