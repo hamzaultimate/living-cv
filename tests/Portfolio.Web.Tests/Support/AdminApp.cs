@@ -122,7 +122,6 @@ public sealed class AdminApp : WebApplicationFactory<Program>
 
     private AdminApp(string? setupKey, IReadOnlyDictionary<string, string?>? extraConfig)
     {
-        QuestPDF.Settings.ThrowOnMissingFontFamilies = false;
         _setupKey = setupKey;
         _extraConfig = extraConfig;
         _connection.Open();

@@ -22,7 +22,6 @@ public class DatabaseBackedProfileTests : IClassFixture<DatabaseBackedProfileTes
 
         public DatabaseFactory()
         {
-            QuestPDF.Settings.ThrowOnMissingFontFamilies = false;
             _connection.Open();
         }
 

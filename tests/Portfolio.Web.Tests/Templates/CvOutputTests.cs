@@ -19,7 +19,7 @@ public class CvOutputTests
     static CvOutputTests()
     {
         QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
-        QuestPDF.Settings.ThrowOnMissingFontFamilies = false; // as AdminApp does
+        PdfFonts.Configure();
     }
 
     // ---------------------------------------------------------------- /cv (HTML)
@@ -110,6 +110,55 @@ public class CvOutputTests
     private static string Mask(byte[] pdf) => Regex.Replace(Encoding.Latin1.GetString(pdf), @"D:\d{14}[^)]*\)", "D:X)");
 
     private static string Pdf(CvData data) => Mask(new CvDocument(data).GeneratePdf());
+
+    /// <summary>Full content: highlight lines and impact lines, which print the "▸" marker that a host without the right fonts cannot draw.</summary>
+    internal static CvData FullData() => Data() with
+    {
+        Experience = new List<Experience>
+        {
+            new() { Company = "Example Co", Title = "Lead", Start = "2020", End = "2024", Summary = "Ran the place.", Highlights = new List<string> { "Cut costs by 20% in a year" } },
+        },
+        Projects = new List<Project>
+        {
+            new() { Title = "Rota", Slug = "rota", Summary = "A rota.", Impact = new List<string> { "9 sites", "40% faster" } },
+        },
+    };
+
+    [Fact]
+    public void ThePdf_RendersWithTheBundledFonts_IncludingTheImpactMarker()
+    {
+        var previous = QuestPDF.Settings.ThrowOnMissingTextGlyphs;
+        QuestPDF.Settings.ThrowOnMissingTextGlyphs = true; // here a missing glyph must fail
+        try
+        {
+            var bytes = new CvDocument(FullData()).GeneratePdf();
+            Assert.Equal("%PDF", Encoding.Latin1.GetString(bytes, 0, 4));
+        }
+        finally { QuestPDF.Settings.ThrowOnMissingTextGlyphs = previous; }
+    }
+
+    [Fact]
+    public void TheShareImage_RendersWithTheBundledFont()
+    {
+        var png = OgImage.Generate("Casey Morgan", "Specialist", "OWNER.EXAMPLE", "A short tagline");
+
+        Assert.True(png.Length > 1000);
+        Assert.Equal(new byte[] { 0x89, (byte)'P', (byte)'N', (byte)'G' }, png[..4]);
+    }
+
+    [Theory]
+    [MemberData(nameof(TemplateOnboardingManifestTests.ShippedKeys), MemberType = typeof(TemplateOnboardingManifestTests))]
+    public async Task TheServedPdf_RendersForEveryTemplate_WithItsSampleContent(string key)
+    {
+        using var app = new AdminApp();
+        await ApplyContentAsync(app, key);
+
+        var response = await app.NewClient().GetAsync("/cv.pdf");
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("%PDF", Encoding.Latin1.GetString(bytes, 0, 4));
+    }
 
     [Fact]
     public void ThePdf_WithNoOrderAndNoAccent_IsThePdfOfTodaysDefaults()
