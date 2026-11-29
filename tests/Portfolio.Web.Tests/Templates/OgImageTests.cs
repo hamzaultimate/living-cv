@@ -16,6 +16,9 @@ public class OgImageTests
 
     private static readonly OgStyle[] All = [OgStyle.Showcase, OgStyle.Credentials, OgStyle.Gallery, OgStyle.Results];
 
+    private static readonly (string Preset, OgStyle Style)[] Named =
+        [("Showcase", OgStyle.Showcase), ("Credentials", OgStyle.Credentials), ("Gallery", OgStyle.Gallery), ("Results", OgStyle.Results)];
+
     private static IReadOnlyList<byte[]> Render(OgStyle style, string accent = "#1D4ED8", string name = "Casey Morgan", string role = "Specialist",
         string? domain = "OWNER.EXAMPLE", string? tagline = "A short tagline") =>
         OgImage.Pages(name, role, domain, tagline, style, accent);
@@ -55,6 +58,22 @@ public class OgImageTests
     {
         foreach (var style in All)
             Assert.NotEqual(Render(style, "#1D4ED8")[0], Render(style, "#be123c")[0]);
+    }
+
+    [Fact]
+    public void TheDecoration_IsDrawnInTheAccent_OnEveryDecoratedPreset()
+    {
+        // With no domain and no tagline no accent text is drawn, so only the decoration can make two accents differ.
+        foreach (var (preset, style) in Named)
+        {
+            var first = Render(style, "#1D4ED8", domain: null, tagline: null)[0];
+            var second = Render(style, "#be123c", domain: null, tagline: null)[0];
+
+            if (style.Decoration == OgDecoration.None)
+                Assert.True(first.SequenceEqual(second), $"{preset} has no decoration, so the accent must not change its card");
+            else
+                Assert.False(first.SequenceEqual(second), $"{preset} draws no {style.Decoration} in the accent: its card is the same for both accents");
+        }
     }
 
     [Fact]
