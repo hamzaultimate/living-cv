@@ -31,7 +31,7 @@ The default is inside the deployed folder. It survives a deploy only if the depl
 
 `pipelines/azure-pipelines.yml` publishes the site and uploads it over FTPS (`pipelines/templates/ftps-deploy.yml`). It puts `app_offline.htm` in the site folder (the ASP.NET Core Module stops the app), uploads the published files with `overwrite: true`, `clean: false` and `cleanContents: false`, removes `app_offline.htm`, then checks the health URL.
 
-Nothing in that sequence deletes a file the published artifact does not contain. The artifact is built from a fresh checkout and `App_Data/` is git-ignored, so it contains no pictures, and `App_Data/uploads` is left as it is. **That is a property of those two settings, not of the app.** If you change either to `true`, or switch to a tool that mirrors or cleans the target, the next deploy deletes every uploaded picture.
+Nothing in that sequence deletes a file the published artifact does not contain. `App_Data/` is git-ignored and `Portfolio.Web.csproj` declares no content item for it, so the published artifact does not carry uploaded pictures, and `App_Data/uploads` is left as it is. **That is a property of those two settings, not of the app.** If you change either to `true`, or switch to a tool that mirrors or cleans the target, the next deploy deletes every uploaded picture.
 
 ### Any other host
 
