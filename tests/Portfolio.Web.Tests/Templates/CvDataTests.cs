@@ -34,6 +34,37 @@ public class CvDataTests
         Assert.Equal(CvManifestTests.Expected[key].Order, data.SectionOrder);
     }
 
+    private static readonly Dictionary<string, CvPdfStyle> ExpectedStyle = new()
+    {
+        ["software"] = CvPdfStyle.Showcase,
+        ["data-analytics"] = CvPdfStyle.Showcase,
+        ["product-management"] = CvPdfStyle.Showcase,
+        ["healthcare"] = CvPdfStyle.Credentials,
+        ["education"] = CvPdfStyle.Credentials,
+        ["design-ux"] = CvPdfStyle.Gallery,
+        ["photography-film"] = CvPdfStyle.Gallery,
+        ["marketing-content"] = CvPdfStyle.Results,
+        ["sales-bd"] = CvPdfStyle.Results,
+        ["finance-accounting"] = CvPdfStyle.Results,
+    };
+
+    [Theory]
+    [MemberData(nameof(TemplateOnboardingManifestTests.ShippedKeys), MemberType = typeof(TemplateOnboardingManifestTests))]
+    public async Task TheStyle_IsThePresetOfTheTemplatesArchetype(string key)
+    {
+        var (service, _) = Build();
+
+        var data = await service.BuildCvDataAsync(Site(key));
+
+        Assert.Equal(ExpectedStyle[key], data.Style);
+    }
+
+    [Fact]
+    public void EveryShippedTemplate_HasAnExpectedStyle()
+    {
+        Assert.Equal(new TemplateCatalog(TemplatesDir).All.Select(t => t.Key).OrderBy(x => x), ExpectedStyle.Keys.OrderBy(x => x));
+    }
+
     [Fact]
     public async Task ADisabledSection_IsLeftOutOfTheOrder_AndTheRestKeepTheirPlaces()
     {

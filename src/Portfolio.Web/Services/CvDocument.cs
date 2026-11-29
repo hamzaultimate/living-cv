@@ -18,7 +18,8 @@ public record CvData(
     string? Website = null,
     CvHeadings? Headings = null,
     IReadOnlyList<string>? SectionOrder = null,
-    string? Accent = null);
+    string? Accent = null,
+    CvPdfStyle? Style = null);
 
 /// <summary>Section headings and certification status words on the CV; the template supplies them.</summary>
 public record CvHeadings(string Experience, string Skills, string Projects, string Certifications, string Earned, string InProgress, string Planned)

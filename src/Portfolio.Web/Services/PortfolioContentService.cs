@@ -114,7 +114,7 @@ public class PortfolioContentService
             status.StatusEarned, status.StatusInProgress, status.StatusPlanned);
         // The template's order minus the sections it (or the owner) switched off. An empty section stays in the order; the renderers skip it.
         var order = cv.OrderList().Where(template.IsEnabled).ToList();
-        return new CvData(site.OwnerName, site.Role, site.Summary, contacts, roles, groups, projects, certs, site.Url, headings, order, template.CvAccent);
+        return new CvData(site.OwnerName, site.Role, site.Summary, contacts, roles, groups, projects, certs, site.Url, headings, order, template.CvAccent, CvPdfStyle.For(template.Archetype));
     }
 
     /// <summary>Groups skills for the CV, ordered by <paramref name="groupOrder"/> (unlisted groups last).
