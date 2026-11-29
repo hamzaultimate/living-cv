@@ -70,4 +70,28 @@ public class OgImageRouteTests
         Assert.Equal(normal, await visitor.GetByteArrayAsync("/og.png?preview=healthcare"));
         Assert.Equal(normal, await visitor.GetByteArrayAsync("/og.png"));
     }
+
+    // Fresh apps on purpose: the output cache ignores the query string, so once anyone has fetched
+    // /og.png a later "?preview=" is answered from the cache and never reaches the endpoint. Here the
+    // preview is the very first request, so the endpoint itself has to ignore it.
+    [Fact]
+    public async Task APreview_AsTheVeryFirstRequest_StillGivesTheSavedTemplatesImage()
+    {
+        using var appA = new AdminApp();
+        var ownerA = await ContentFlow.BlankSiteAsync(appA);
+        var previewed = await ownerA.GetByteArrayAsync("/og.png?preview=healthcare");
+
+        using var appB = new AdminApp();
+        await ContentFlow.BlankSiteAsync(appB);
+        var plain = await appB.NewClient().GetByteArrayAsync("/og.png");
+
+        Assert.Equal(plain, previewed);
+
+        // Sanity: healthcare really does draw a different image, so honouring the preview would have shown.
+        using var appC = new AdminApp();
+        await ContentFlow.BlankSiteAsync(appC, "healthcare");
+        var healthcare = await appC.NewClient().GetByteArrayAsync("/og.png");
+
+        Assert.NotEqual(plain, healthcare);
+    }
 }
