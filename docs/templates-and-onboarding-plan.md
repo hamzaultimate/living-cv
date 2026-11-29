@@ -668,7 +668,7 @@ The gallery work shows the pattern for the new Results archetype: partials plus 
 3. Entity and client names in the strip are coined single words with no "(fictional)" mark and no trademark or web search was possible, as in step 2; owners replace them. "Wexcombe" is also an English place name. Qualification bodies are invented "Example ..." names and employers are marked "(fictional)".
 4. "Held" for the structured data means the stored status is Earned, as for Healthcare.
 5. The starter pictures are abstract placeholders in the dark palette, so on the light theme the covers are dark panels; owners replace them in the project editor.
-6. Only the home, work and case-study pages differ by archetype; About, experience, skills, qualifications, notes and contact are shared pages in the template's wording. `/cv`, `/cv.pdf` and `/og.png` are the Software look (Phase 6). The sample `/cv.pdf` needs the glyph fonts (a Phase 4a known gap) (closed in Phase 6c); `/cv` is tested.
+6. Only the home, work and case-study pages differ by archetype; About, experience, skills, qualifications, notes and contact are shared pages in the template's wording. `/cv`, `/cv.pdf` and `/og.png` are the Software look (Phase 6; `/og.png` closed in Phase 6d). The sample `/cv.pdf` needs the glyph fonts (a Phase 4a known gap) (closed in Phase 6c); `/cv` is tested.
 7. **Owner decision: "Chartered Accountant qualification (sample)".** The sample uses a protected professional designation, following the Healthcare starter's precedent of naming real kinds of qualification with a "(sample)" mark; rename it if that is not wanted.
 8. **Notes in the menu.** With the sample content the menu lists "notes" and its page is empty ("Notes coming soon."), as Sales & Business Development's "insights" and Marketing & Content's "notes" do. Turning the section off by default in all three, or hiding an enabled section that has no entries from the menu, would be a decision for all results presets.
 9. **`/cv` is the target of "View my full CV" and is still the Software page.** It lists Experience, Skills, Engagements and then Qualifications last (a fixed order, not the menu's), and the HTML page prints the stored status word, "(InProgress)" or "(Planned)", instead of the manifest's wording ("Studying", "Next up"); the PDF uses the manifest's words. `Cv.cshtml` also has an inline `onclick="window.print()"` that predates this work and is shared by every template; none of it was changed. Phase 6.
@@ -734,7 +734,7 @@ Found in the browser pass in code every template shares (shared, unchanged: chan
 
 Specific to this change or this step:
 11. **Only the home page differs by archetype for Credentials.** The Credentials layout has no work-page partials, so the work list, an initiative's page, About, experience, skills, qualifications, contact and the rest are the shared pages in the template's wording (an initiative's page is the shared markup, not a layout of its own).
-12. **`/cv`, `/cv.pdf` and `/og.png` are still the Software look (Phase 6).** The `/cv` rules panel shows the committed demo ATS report (`Seed/ats-report.json`), which is why it said "4 experience entries" for a 3-entry site and "Only 29% of highlight/impact lines are quantified": it describes the demo persona, not the Education starter. Resolved in Phase 6b: the public badge is gone; the owner's own score is at /admin/cv. The sample `/cv.pdf` needs the glyph fonts the "▸" impact mark uses (the Phase 4a known gap) (closed in Phase 6c) and was not part of the Education browser pass.
+12. **`/cv`, `/cv.pdf` and `/og.png` are still the Software look (Phase 6; `/og.png` closed in Phase 6d).** The `/cv` rules panel shows the committed demo ATS report (`Seed/ats-report.json`), which is why it said "4 experience entries" for a 3-entry site and "Only 29% of highlight/impact lines are quantified": it describes the demo persona, not the Education starter. Resolved in Phase 6b: the public badge is gone; the owner's own score is at /admin/cv. The sample `/cv.pdf` needs the glyph fonts the "▸" impact mark uses (the Phase 4a known gap) (closed in Phase 6c) and was not part of the Education browser pass.
 13. **The starter qualification bodies are invented "Example ..." names** ("Example Teaching Council", "Example University College", "Example Local Authority", "Example First Aid Training", "Example Institute of Education"), and four of the six titles carry "(sample)" (the safeguarding and first aid ones do not). Owners replace them with their own. "Qualified Teacher registration (sample)" and "Bachelor of Education (sample)" name real kinds of qualification with a "(sample)" mark, the same precedent as the Finance note in step 3 (item 7).
 14. **Owner decision: `sensitive`.** Education is `sensitive` (guidance repeated on every editor), as Healthcare is, and unlike Marketing, Sales and Finance, which show the note on the wizard card, review step and template page only.
 15. **Held means Earned.** For the structured data a qualification is held when its stored status is Earned, as for Healthcare.
@@ -870,17 +870,62 @@ extraction loses those characters too, with no signal to the owner. This is the 
 - (c) The spec asked the three non-Showcase presets to differ from Showcase and from each other in at least header, heading treatment and marker; with two header values that cannot hold,
   so the plan and `CvPdfStyleTests` require at least two differing parameters from Showcase and all four presets distinct.
 
+#### Phase 6d: the share image per template (done, review findings fixed)
+
+Spec: `docs/superpowers/specs/2026-11-30-og-image-per-template-design.md`. Plan: `docs/superpowers/plans/2026-11-30-og-image-per-template.md`.
+Branch `feature/phase-6d-og-per-template`, rebased onto `develop` after Phase 6c was squash-merged (#63); only 6d's own commits moved.
+
+**What changed.** `/og.png` follows the saved template. `OgStyle` (new) has one preset per layout archetype, chosen by archetype the way `CvPdfStyle` is: Showcase is the dark card
+with today's layout; Credentials a light card with an accent bar across the top; Gallery a warm light card with a short accent rule under the name; Results a white card with a
+full-height accent band on the left. Light cards draw the template's CV accent exactly when it reads; the dark card uses the owner's picked dark tone, otherwise the CV accent lightened
+until its contrast with the card is at least 4.5:1 (`OgStyle.AccentFor`). `OgImage` draws from a style and an accent, and every text line is capped with an ellipsis (domain 1 line, name 2,
+role 1, tagline 2) so owner text cannot push the card onto a second page. The endpoint uses the saved template only, never a preview. No migration, CSP change, package or script.
+
+**Run.** `dotnet build Portfolio.slnx -p:TailwindRequired=true`: 0 warnings, 0 errors. `dotnet test Portfolio.slnx --filter "FullyQualifiedName!~ImageProcessorTests" --no-build`, run on
+`bb7c3ce` (every commit but the last): 3008 tests, 3006 passed, 2 failed, 0 skipped, in 7 m 41 s. The two failures are the known CRLF-only ones on this checkout
+(`SoftwareParityTests.DemoPersona_RendersByteForByteLikeTheSnapshots`, `OnboardingAccessibilityAccentTests.WithNoAccentPicked_ThePublicPageHasNoAccentOverride`), not caused by this phase.
+`ImageProcessorTests` was excluded on purpose (it crashes the test host on this Windows machine), so the totals are not the whole suite. The last commit (`de05b2c`) changed test files only
+(a line-break text case, a too-dark picked-tone case, one comment); after it the focused run of `OgStyleTests`, `OgImageTests`, `OgImageRouteTests`, `OgImagePreviewTests`, `PdfFontsTests` and
+`CvOutputTests` was 97 tests, 97 passed, and the full run was not repeated. `OgImagePreviewTests` passes without doing anything unless `OG_PREVIEW_DIR` is set, so it is a tool, not a check.
+Guards were shown to bite: with the four line caps removed, the long-text and line-break tests fail (3 pages); with a decoration's draw call removed, the decoration test fails for that preset;
+with the endpoint changed to honour `?preview=`, the new first-request preview test fails while the older preview test still passes (it is masked by a warm cache, which is why the second test exists).
+An Opus review of the whole branch (`bb7c3ce`) found no correctness, cache or security bug; its follow-ups are the last commit and the gaps below.
+
+**Looked at.** All eight share-image PNGs, opened and viewed (written by `OgImagePreviewTests` when `OG_PREVIEW_DIR` is set; Casey Morgan fixture; one card and one long-text card per preset):
+Showcase is the dark card with a lightened blue; Credentials has a teal bar across the top; Gallery has the short rust rule under the name; Results has a navy band down the full left edge.
+On the long-text cards nothing overlapped or clipped: the name wraps to two lines and ends in an ellipsis (the cut can fall mid-word, for example "Low…"), the role is one line with an ellipsis,
+the tagline is two lines about 95 px above the bottom edge, and the decorations hold their place.
+
+**Not looked at.** The route in a running browser; a social platform's own link preview; a name that wraps to exactly two lines with no ellipsis; right-to-left or CJK text; an owner's real
+data; each template's own accent on the cards (the previews use one accent per archetype; the contrast of every template and every offered accent is checked by a test, not by eye).
+
+**Known gaps.**
+- Scripts the bundled fonts lack (CJK, Arabic, Hebrew, Indic, Thai, emoji) print as boxes on the card (the Phase 6c gap, unchanged).
+- A cold-start fallback image can be cached for up to an hour: if the first profile read fails or times out the card is drawn from configuration defaults, and when the profile later loads the
+  provider's version does not move, so the cached entry stays valid. `/og.png` has never had the guard `/cv.pdf` uses (`SkipCacheIfFallback`); the card now also takes its look from those defaults.
+  Existing behaviour, not caused by this phase; a follow-up should bump the version when a load replaces a fallback, or skip the cache while defaults are served.
+- A hand edit of `TemplateKey` or `AccentColor` in the database is not evicted from the output cache until the entry expires (up to an hour), as for `/cv.pdf` and `/sitemap.xml`.
+- `IsHex` in `OgStyle`, `TemplateView` and `TemplateValidator` ends its pattern with `$`, which also matches before a trailing newline. It is not reachable from owner input (the values come
+  from shipped manifests); the follow-up is to use `\z` in all three together.
+- Social platforms cache link previews for days, so a template change may not show on an already-shared link until the platform refetches.
+
+**Deviations from the spec.**
+- (a) Credentials has no thin rule above the tagline. The spec described one; the plan dropped it and the code draws only the top bar.
+- (b) The Showcase tagline is now drawn in the accent instead of the fixed light blue it had. Its layout, sizes and spacing are unchanged. Software with no accent picked therefore moves from the fixed
+  `#60A5FA` to a lighter tint of its CV accent `#1D4ED8` (accepted in the spec).
+- (c) The plan's own preview test was kept and a second one added (decided with the owner): the first cannot fail, because the cache ignores the query string.
+
 ### Phase 6: CV output per template
 - Done in Phase 6a: `/cv` and `/cv.pdf` follow the template's section order, headings, status words and accent (see above).
 - Done in Phase 6c: the PDF font gap is closed (Inter and a small symbol font ship under `Assets/Fonts`; QuestPDF reads no system fonts, so
   `/cv.pdf` and `/og.png` no longer fail on a host without Arial) and `/cv.pdf` has one preset per layout archetype (`CvPdfStyle`:
   header, type scale, heading treatment, impact marker, contacts). Spec: `docs/superpowers/specs/2026-11-29-pdf-fonts-and-layouts-design.md`.
-  Software's PDF changed only by its font. Still open: `/og.png` taking the template's look.
+  Software's PDF changed only by its font. `/og.png` taking the template's look was done in Phase 6d (see above).
 - **Done in Phase 6b: the ATS score is computed on view, not stored.** It is an owner-only page (Admin > Tools > CV check, `/admin/cv`) that
   scores the CV the site shows right now. The original "stored on the profile" wording was dropped on purpose: content is written from five
   services plus import and template switching, and a template switch or a hidden section changes the score without any row changing, so a
   stored value would need a hook on every path. The offline tool is kept for maintainers and writes to `artifacts/` (git-ignored).
-  Still open in Phase 6: `/og.png` taking the template's look.
+  Nothing else is open in Phase 6: `/og.png` taking the template's look was done in Phase 6d.
 
 #### Phase 6b: owner-only CV check (done, pending independent review)
 
