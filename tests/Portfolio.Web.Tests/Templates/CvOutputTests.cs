@@ -112,8 +112,9 @@ public class CvOutputTests
     private static string Pdf(CvData data) => Mask(new CvDocument(data).GeneratePdf());
 
     /// <summary>Full content: highlight lines and impact lines, which print the "▸" marker that a host without the right fonts cannot draw.</summary>
-    internal static CvData FullData() => Data() with
+    internal static CvData FullData(CvPdfStyle? style = null, string? accent = null) => Data(accent: accent) with
     {
+        Contacts = new[] { "casey@owner.example", "+44 20 7946 0000" },
         Experience = new List<Experience>
         {
             new() { Company = "Example Co", Title = "Lead", Start = "2020", End = "2024", Summary = "Ran the place.", Highlights = new List<string> { "Cut costs by 20% in a year" } },
@@ -122,7 +123,55 @@ public class CvOutputTests
         {
             new() { Title = "Rota", Slug = "rota", Summary = "A rota.", Impact = new List<string> { "9 sites", "40% faster" } },
         },
+        Style = style,
     };
+
+    [Fact]
+    public void ThePdf_WithNoStyle_IsThePdfOfTheShowcasePreset()
+    {
+        Assert.Equal(Pdf(FullData(CvPdfStyle.Showcase)), Pdf(FullData()));
+    }
+
+    [Fact]
+    public void ThePdfs_OfTheFourArchetypes_AreAllDifferent_ForTheSameContent()
+    {
+        var pdfs = new[] { CvPdfStyle.Showcase, CvPdfStyle.Credentials, CvPdfStyle.Gallery, CvPdfStyle.Results }
+            .Select(s => Pdf(FullData(s))).ToList();
+
+        Assert.Equal(4, pdfs.Distinct().Count());
+    }
+
+    [Fact]
+    public void EveryParameterOfTheStyle_ChangesThePdf()
+    {
+        var baseline = Pdf(FullData(CvPdfStyle.Showcase));
+        var variants = new Dictionary<string, CvPdfStyle>
+        {
+            ["header"] = CvPdfStyle.Showcase with { Header = CvHeader.Banded },
+            ["scale compact"] = CvPdfStyle.Showcase with { Scale = CvScale.Compact },
+            ["scale airy"] = CvPdfStyle.Showcase with { Scale = CvScale.Airy },
+            ["heading plain"] = CvPdfStyle.Showcase with { Heading = CvHeading.Plain },
+            ["heading block"] = CvPdfStyle.Showcase with { Heading = CvHeading.Block },
+            ["marker dot"] = CvPdfStyle.Showcase with { Marker = "•" },
+            ["marker dash"] = CvPdfStyle.Showcase with { Marker = "–" },
+            ["contacts stacked"] = CvPdfStyle.Showcase with { Contacts = CvContacts.Stacked },
+        };
+
+        foreach (var (name, style) in variants)
+            Assert.NotEqual(baseline, Pdf(FullData(style))); // a parameter the renderer ignores would pass here as equal
+    }
+
+    [Fact]
+    public void EveryPreset_StillFollowsTheSectionOrder_AndTheAccent()
+    {
+        foreach (var style in new[] { CvPdfStyle.Showcase, CvPdfStyle.Credentials, CvPdfStyle.Gallery, CvPdfStyle.Results })
+        {
+            var a = FullData(style, "#115e59") with { SectionOrder = new[] { "experience", "projects" } };
+            var b = a with { SectionOrder = new[] { "projects", "experience" } };
+            Assert.NotEqual(Pdf(a), Pdf(b));
+            Assert.NotEqual(Pdf(a), Pdf(a with { Accent = "#92400e" }));
+        }
+    }
 
     [Fact]
     public void ThePdf_RendersWithTheBundledFonts_IncludingTheImpactMarker()
