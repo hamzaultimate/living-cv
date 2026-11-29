@@ -224,7 +224,7 @@ app.MapGet("/og.png", async (ISiteProfileProvider profile) =>
     var s = await profile.GetAsync();
     var domainLabel = (s.Url ?? "").Replace("https://", "").Replace("http://", "").TrimEnd('/').ToUpperInvariant();
     var tagline = string.Join(" ", new[] { s.Hero.Headline, s.Hero.HeadlineAccent }.Where(x => !string.IsNullOrWhiteSpace(x)));
-    return Results.File(OgImage.Generate(s.OwnerName, s.Role, domainLabel, tagline), "image/png");
+    return Results.File(OgImage.Generate(s.OwnerName, s.Role, domainLabel, tagline, OgStyle.Showcase, "#60A5FA"), "image/png");
 }).CacheOutput("Generated");
 
 // Expose sitemap and robots routes for search engines. Blog posts carry a real publish
