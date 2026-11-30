@@ -1036,13 +1036,13 @@ site (Education template, "Add sample content for school teacher", Publish). Bot
     tests (2906 passed, the same 2 failed). Use `git -c core.autocrlf=false -c core.eol=lf archive HEAD | tar -x -C <dir>`. The plan's Task 6 recipe was corrected.
 12. No real SQL Server migration was run, because none was added; the browser pass did use SQL Server LocalDB.
 
-#### Phase 7: cleanup, docs and the accessibility pass (done, pending independent review)
+#### Phase 7: cleanup, docs and the accessibility pass (done, review findings fixed)
 
 Spec: `docs/superpowers/specs/2026-11-30-phase-7-cleanup-docs-design.md`. Plan: `docs/superpowers/plans/2026-11-30-phase-7-cleanup-docs.md`.
 Branch `feature/phase-7-cleanup-docs`, based on `origin/develop` at af9779d (Phase 6d merged). Nothing is pushed.
 
 **What changed.**
-- `docs/deploying-with-persistent-uploads.md` (new): the one place that says what a deploy must keep (the uploads folder, the database, the sign-in keys, the setup key) and what it must not replace.
+- `docs/deploying-with-persistent-uploads.md` (new): the one place that says what a deploy must keep (the database, the uploads folder and the sign-in keys; the setup key is set for the first run and removed afterwards) and what it must not replace.
 - `README.md`: the setup path is `/setup` and the admin, not editing config files; the seed files are not a read-time fallback; the uploads advice is said once and links the deploy guide.
 - `docs/new-user-guide.md`: the owner's path comes first; file-based content management is an advanced section; the import takes an export file; the Skip-setup note about the Site section is marked advanced; the uploads advice moved to the deploy guide.
 - `CONTRIBUTING.md`: the rule is "no content outside templates and the DB"; `Seed:Mode=Authoritative` is described as destructive (it discards edits made in the admin).
@@ -1053,7 +1053,7 @@ Branch `feature/phase-7-cleanup-docs`, based on `origin/develop` at af9779d (Pha
 **Audit method.** Lighthouse 12.8.2 (13.x needs Node 22), axe-core 4.14.1, Chrome 158.0.8127.38, Node 20.19.1, with Playwright driving Chrome. The app ran in `Development` at `https://localhost:7239`, built in Release, on a throwaway SQL Server LocalDB database per template
 (`PortfolioAudit_<key>`, dropped before each run). Each template was published through the real wizard (create the owner at `/setup`, pick the template, name "Casey Morgan", "Add sample content", Publish), then six pages were audited as a signed-out visitor:
 `/`, `/projects`, the first case study, `/about`, `/experience`, `/contact`. Lighthouse ran its accessibility, SEO, best-practices and performance categories with its default settings on all six pages. axe-core ran the WCAG 2.0 and 2.1 A and AA rule sets plus the best-practice rules on the same six pages,
-once in the light theme and once in the dark theme (set through the stored theme value). The keyboard check ran on the home page of each template: the first Tab stop is "Skip to content", every Tab stop has a visible focus indicator (outline or shadow), and the theme button toggles `aria-pressed`.
+once in the light theme and once in the dark theme (set through the stored theme value). The keyboard check ran on the home page of each template: the first Tab stop is "Skip to content", every Tab stop has a visible focus indicator (outline or shadow), and the theme button toggles `aria-pressed` (the toggle was a scripted click, not Enter or Space).
 
 **Results.** "Before" is the code before the fixes, "after" is `5d78e2a`; each number is the lowest of the six pages of that template. On every template, in both runs: Lighthouse accessibility 100, SEO 100, best practices 100, 0 Lighthouse accessibility failures, keyboard check ok.
 The columns that moved are performance and the number of axe rules failing in light and dark mode. Performance is measured on localhost on a development machine and is indicative only.
@@ -1096,12 +1096,12 @@ The Software `about.html` snapshot is unchanged.
 - Docs: the link check over `README.md`, `CONTRIBUTING.md`, `docs/new-user-guide.md`, `docs/deploying-with-persistent-uploads.md` and this file (links under `../../labels/` ignored) found no broken link; the Task 1 baseline before any edit was 30 links in 9 files, none broken.
   The check that `appsettings.json` differs from `develop` only in `//` comment keys passed.
 - The ten scratch databases were dropped and no audit app process was left running.
-- Not run: a real SQL Server migration (this phase adds none). The independent review is pending; a Review line follows it.
+- Not run: a real SQL Server migration (this phase adds none). The independent review came after this run (see Review below).
 
 **Deviations from the plan.**
 - (a) The deploy guide does not say the artifact is built "from a fresh checkout". The pipeline uses a self-hosted pool with no checkout or clean step, and the repo only shows that `App_Data/` is git-ignored and that the project file declares no content item for it.
 - (b) The plan said the seed JSON files are a read-time fallback. They are not: only the `Site` section is the fallback when the database cannot be read, and the seed files only fill an empty database. README and CONTRIBUTING say so.
-- (c) The plan's README text stated the uploads advice twice. It is now stated once (the README Build & publish paragraph and the deploy guide), as the spec's acceptance criterion asks.
+- (c) The plan's README text stated the uploads advice twice. It is now stated in full once, in the deploy guide; the README and the new-user guide only link to it (the README's Build & publish paragraph is a short pointer), as the spec's acceptance criterion asks.
 - (d) In `appsettings.json` the Authoritative comment says the `Site` section overwrites the stored profile on its first read after each start (`SiteProfileProvider.LoadOrCreateAsync`), not "at every start".
 - (e) The fixes changed Software's public output on purpose (see Fixes): the `projects.html` snapshot and its light accent token; `about.html` is unchanged.
 
@@ -1109,7 +1109,9 @@ The Software `about.html` snapshot is unchanged.
 - With no About headline, `/about` shows the existing "About" eyebrow label as its h1 (small, eyebrow-styled) instead of an empty h1.
 - A template's owner-pickable accents that do not reach 4.5:1 on the accent tint are recorded as gaps, not changed (design-ux "coral", data-analytics "orange", marketing-content "cyan"): changing a shipped accent option is a design decision.
 
-**Not looked at.** Screen readers (NVDA, JAWS, VoiceOver); real devices and touch; a social platform's or a search crawler's own view of the pages; right-to-left and CJK text; the pages behind the admin sign-in (the audit covers the public site only);
+**Review.** An independent review of the whole branch by the Opus `quality-reviewer` agent (merge base af9779d, 17 commits at the time) returned "merge after fixes" with no Critical findings. Three Important findings: `docs/seo-analytics.md` still told owners to set the Google Analytics ID in `appsettings.json`; `.github/pull_request_template.md` still stated the old content rule; this record overstated the keyboard check. Three Minor findings: this record's "record below" pointer; the deviation (c) and setup-key wording; the deploy guide did not say the bundled pipeline replaces `appsettings.Production.json`. Two more wording fixes came with them: the deploy guide's static-file-handler sentence and the README "opens right after `/setup`" wording. All were fixed in `707a014` and in the commit that follows it. Minor items deliberately deferred: the deploy guide's "Migrations are applied when the app starts" holding only when a connection string is set; the Docker and IIS hosting examples, which cannot be verified here (hedged in the guide); the FtpUpload `clean` semantics resting on the task's documented behaviour; `CONTRIBUTING.md` line 39 being longer than its neighbours; the `appsettings.json` `//PhotoUrl` and `//Mode` wording; the design-ux "coral" accent option (`#be3f0a`) now differing from the new default (`#b43a09`), a one-line manifest change left for an owner decision; the translucent-accent test not covering variant prefixes; the latent video-cover label; and `.btn-primary:hover` contrast. The review did not run builds or tests, and after these docs-only fixes no code, CSS or template file changed, so the test results recorded above still hold.
+
+**Not looked at.** Screen readers (NVDA, JAWS, VoiceOver); real devices and touch; the mobile menu and a form (the contact form) by keyboard; the keyboard check tabbed the home page only, and the theme button was toggled by a scripted click, not by Enter or Space; a social platform's or a search crawler's own view of the pages; right-to-left and CJK text; the pages behind the admin sign-in (the audit covers the public site only);
 hover and focus states beyond the keyboard check (which covers the home page only); any accent an owner can pick (the audit published with no accent picked); an owner's real content (the audit used each template's sample content).
 
 **Known gaps.**
@@ -1125,8 +1127,8 @@ hover and focus states beyond the keyboard check (which covers the home page onl
 - No automated guard or CI job keeps these results true, and the audit harness is scratch tooling that is not committed.
 - Performance numbers are localhost and indicative only. The totals above exclude `ImageProcessorTests`.
 
-### Phase 7: Cleanup and docs (done, pending independent review)
-- Done in Phase 7: README, `new-user-guide.md` and `CONTRIBUTING.md` describe the owner's path (`/setup`, the wizard, the admin) and the rule "no content outside templates and the DB"; file-based content management is an advanced section; `appsettings.json` comments say what the code does; `docs/deploying-with-persistent-uploads.md` is the one place for deployment and uploads advice; an accessibility and Lighthouse pass ran on all ten templates (record below).
+### Phase 7: Cleanup and docs (done, review findings fixed)
+- Done in Phase 7: README, `new-user-guide.md` and `CONTRIBUTING.md` describe the owner's path (`/setup`, the wizard, the admin) and the rule "no content outside templates and the DB"; file-based content management is an advanced section; `appsettings.json` comments say what the code does; `docs/deploying-with-persistent-uploads.md` is the one place for deployment and uploads advice; an accessibility and Lighthouse pass ran on all ten templates (record above).
 - Not done, by decision: removing `Seed:Mode=Authoritative` (kept, documented as destructive and advanced); a CI accessibility job or any automated guard; the Phase 6d follow-ups (the `/og.png` cold-start cache guard, `IsHex` using `\z`).
 
 ## 5. Risks
