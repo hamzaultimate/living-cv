@@ -15,7 +15,7 @@ The database holds only the address of each picture (`/uploads/<name>`), never t
 
 ## The uploads folder
 
-Pictures are saved under random names and served by the app at `/uploads/<name>`. They are stored outside `wwwroot` and served only at `/uploads/<name>`, and only as JPEG, PNG or WebP.
+Pictures are saved under random names, stored outside `wwwroot`, and served by the app only at `/uploads/<name>`, and only as JPEG, PNG or WebP.
 
 `Uploads:Path` (environment variable `Uploads__Path`) decides where they go:
 
