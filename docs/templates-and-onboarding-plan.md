@@ -1039,7 +1039,7 @@ site (Education template, "Add sample content for school teacher", Publish). Bot
 #### Phase 7: cleanup, docs and the accessibility pass (done, review findings fixed)
 
 Spec: `docs/superpowers/specs/2026-11-30-phase-7-cleanup-docs-design.md`. Plan: `docs/superpowers/plans/2026-11-30-phase-7-cleanup-docs.md`.
-Branch `feature/phase-7-cleanup-docs`, based on `origin/develop` at af9779d (Phase 6d merged). Nothing is pushed.
+Branch `feature/phase-7-cleanup-docs`, based on `origin/develop` at af9779d (Phase 6d merged). Pull request #65; its CI build passed.
 
 **What changed.**
 - `docs/deploying-with-persistent-uploads.md` (new): the one place that says what a deploy must keep (the database, the uploads folder and the sign-in keys; the setup key is set for the first run and removed afterwards) and what it must not replace.
