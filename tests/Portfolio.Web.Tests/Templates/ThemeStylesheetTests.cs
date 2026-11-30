@@ -97,6 +97,52 @@ public class ThemeStylesheetTests
         }
     }
 
+    /// <summary>The base look on <c>:root</c> in Styles/app.css, which Software uses (it has no theme block).</summary>
+    private static Dictionary<string, (int R, int G, int B)> BaseBlock(string mode)
+    {
+        var selector = mode == "dark" ? @":root, :root\[data-theme=""dark""\]" : @":root\[data-theme=""light""\]";
+        var match = Regex.Match(File.ReadAllText(Path.Combine(Web, "Styles", "app.css")), selector + @"\s*\{(?<body>[^}]*)\}");
+        Assert.True(match.Success, $"The base look has no {mode} block.");
+        return Regex.Matches(match.Groups["body"].Value, @"--c-(?<name>[a-z0-9-]+):\s*(?<r>\d+)\s+(?<g>\d+)\s+(?<b>\d+);")
+            .ToDictionary(m => m.Groups["name"].Value, m => (int.Parse(m.Groups["r"].Value), int.Parse(m.Groups["g"].Value), int.Parse(m.Groups["b"].Value)));
+    }
+
+    /// <summary>A translucent colour painted over an opaque one, as the browser shows it.</summary>
+    private static (int R, int G, int B) Over((int R, int G, int B) top, double alpha, (int R, int G, int B) under) =>
+        ((int)Math.Round(alpha * top.R + (1 - alpha) * under.R), (int)Math.Round(alpha * top.G + (1 - alpha) * under.G), (int)Math.Round(alpha * top.B + (1 - alpha) * under.B));
+
+    [Theory]
+    [InlineData("dark")]
+    [InlineData("light")]
+    public void AccentText_OnTheAccentTint_MeetsBodyTextContrast(string mode)
+    {
+        var looks = Themes().Select(t => (t.Key, Colours: Block(File.ReadAllText(Path.Combine(Web, "Styles", "themes", t.Theme + ".css")), t.Theme, mode)))
+            .Prepend(("software", BaseBlock(mode)));
+        var low = new List<string>();
+        foreach (var (key, c) in looks)
+            // .btn-primary and the active .filter-chip are text-accent on bg-accent/10, on the page background or a card.
+            foreach (var background in new[] { "bg", "surface" })
+            {
+                var tint = Over(c["accent"], 0.1, c[background]);
+                if (Contrast(c["accent"], tint) < 4.5)
+                    low.Add($"{key} {mode}: accent on accent/10 over {background} is {Contrast(c["accent"], tint):F2}:1, below 4.5:1.");
+            }
+        Assert.True(low.Count == 0, string.Join(Environment.NewLine, low));
+    }
+
+    /// <summary>A translucent accent is below 4.5:1 on the light surfaces of most themes, so text uses the accent at full strength.</summary>
+    [Fact]
+    public void NoPublicPage_SetsTextInATranslucentAccent()
+    {
+        var pages = Path.Combine(Web, "Pages");
+        var offenders = Directory.EnumerateFiles(pages, "*.cshtml", SearchOption.AllDirectories)
+            .Where(f => !f.StartsWith(Path.Combine(pages, "Admin"), StringComparison.OrdinalIgnoreCase))
+            .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"<(?!svg\b)\w+\b[^>]*\bclass=""[^""]*(?<![\w:-])text-accent(-strong)?/\d+[^""]*""[^>]*>")
+                .Select(m => $"{Path.GetRelativePath(pages, f)}: {m.Value}"))
+            .ToList();
+        Assert.True(offenders.Count == 0, "Text set in a translucent accent:" + Environment.NewLine + string.Join(Environment.NewLine, offenders));
+    }
+
     [Fact]
     public void TheGeneratedStylesheet_ContainsEveryThemeAndTheVariableDrivenFontsAndRadii()
     {

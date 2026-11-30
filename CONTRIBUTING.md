@@ -11,7 +11,7 @@ meant to be forked, personalised, and improved together.
 3. **Run it:**
    ```bash
    dotnet restore
-dotnet run --project src/Portfolio.Web
+   dotnet run --project src/Portfolio.Web
    ```
    Migrations apply and the demo content seeds into empty tables automatically on first run. The local
    connection string is already set in `appsettings.Development.json` (LocalDB — no secret).
@@ -32,9 +32,11 @@ describe what you changed and why.
 
 ## Coding conventions
 
-- **Content is data, never hardcoded markup.** Site identity/copy belongs in the `"Site"`
-  config section (`SiteOptions`); page content belongs in the JSON seed files under
-  `src/Portfolio.Data/Seed/`. Profession-specific copy (SEO patterns, skill-group order) belongs in
+- **Content is data, never hardcoded markup: no content outside templates and the DB.** An owner's identity,
+  copy and entries live in the database and are edited through the admin (`/admin`). The `"Site"` config
+  section (`SiteOptions`) is only the first-run default and the identity served when the database cannot be
+  read, and the JSON seed files under `src/Portfolio.Data/Seed/` only start an empty database with the demo
+  persona, so do not put a real site's content in either. Profession-specific copy (SEO patterns, skill-group order) belongs in
   `src/Portfolio.Web/Templates/<key>/template.json` (labels, section list, empty-state text, theme name), validated by
   `TemplateValidator`. Read it in pages through `RequestTemplate`, and mark a page that belongs to a section with
   `@attribute [SectionPage(SectionRegistry.X)]` so it 404s when the template disables it. Themes are CSS variables under
@@ -66,8 +68,9 @@ describe what you changed and why.
   and generate the file name. The owner account is created only by `/setup` and reset only by
   `dotnet run --project src/Portfolio.Web -- reset-owner`; do not add other account paths.
 - Seeding is seed-if-empty by default: a table is filled only when it has no rows and existing
-  rows are never changed. Use `Seed:Mode=Authoritative` if you want seed files to overwrite and
-  delete rows.
+  rows are never changed. `Seed:Mode=Authoritative` is for forks that manage content as files: at every start
+  it overwrites and deletes rows (and overwrites the stored profile from the `Site` section), which discards
+  edits made in the admin. Never make a feature depend on it.
 - Match the style of the surrounding code (naming, comment density, idioms).
 - Razor Pages are server-rendered — keep them accessible and SEO-friendly.
 - Run `dotnet build` and `dotnet test` before pushing; the build should be warning-clean and the tests green.

@@ -1,5 +1,10 @@
 # Portfolio Build Plan — example.com
 
+> **Historical.** This is the original v1 plan (PostgreSQL, seed files, no admin UI). The app has since
+> grown an owner setup wizard, an admin and ten templates; the current roadmap and status are in
+> [templates-and-onboarding-plan.md](templates-and-onboarding-plan.md). Read this file for the original
+> hosting and design decisions only.
+
 Living plan for the portfolio / living-CV site. Supersedes the original
 `portfolio site build specs.md` where they conflict (that spec assumed a static Astro site on
 Azure; we are building a database-backed ASP.NET Core app on Plesk).

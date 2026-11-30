@@ -48,8 +48,8 @@ the shared strings. Other pages already had page-appropriate short descriptions.
 
 ## GA4 analytics (opt-in)
 
-Set `Site.GoogleAnalyticsId` (e.g. `"G-XXXXXXXXXX"`) in `appsettings.json` /
-`appsettings.Production.json` to load `gtag.js` site-wide via `_Layout.cshtml`. Leave it empty
+Enter your Measurement ID (e.g. `G-XXXXXXXXXX`) in the Google Analytics ID field at `/admin/profile`
+to load `gtag.js` site-wide via `_Layout.cshtml`; the `Site:GoogleAnalyticsId` config value is only the first-run default. Leave it empty
 (the default in this public template) and the analytics script is omitted entirely — no
 Measurement ID ships in the repo.
 

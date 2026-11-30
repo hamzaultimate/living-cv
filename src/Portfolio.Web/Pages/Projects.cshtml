@@ -62,6 +62,8 @@
                 var hasMedia = media.Count > 0;
                 var cover = hasMedia ? media[0] : default;
                 var coverIsVideo = hasMedia && Media.IsVideo(cover.Url);
+                // The counter shown on the cover is part of its name, so the name contains what the button shows (WCAG 2.5.3).
+                var coverName = media.Count > 1 ? $"View {p.Title} media, 1 / {media.Count}" : $"View {p.Title} media";
                 var cat = p.Category?.Trim();
                 <article class="card group flex flex-col" data-category="@cat">
                     @if (hasMedia)
@@ -69,7 +71,7 @@
                         <div data-lightbox-gallery class="-mx-6 -mt-6 mb-4">
                             <button type="button" data-lightbox-item data-src="@cover.Url" data-caption="@cover.Caption" data-video="@(coverIsVideo ? "true" : "false")"
                                     class="group/media relative block w-full overflow-hidden rounded-t-lg border-b border-border/60"
-                                    aria-label="View @p.Title media">
+                                    aria-label="@coverName">
                                 @if (coverIsVideo)
                                 {
                                     <video class="aspect-video w-full object-cover" muted playsinline preload="metadata">
@@ -133,7 +135,7 @@
                             }
                             @foreach (var pr in p.Proofs)
                             {
-                                <a href="@pr.Url" target="_blank" rel="noopener" class="font-mono text-xs text-accent/80 hover:text-accent">✓ @pr.Label</a>
+                                <a href="@pr.Url" target="_blank" rel="noopener" class="font-mono text-xs text-accent hover:text-accent-strong">✓ @pr.Label</a>
                             }
                         </div>
                     }
