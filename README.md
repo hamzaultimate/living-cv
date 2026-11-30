@@ -117,7 +117,7 @@ You do not edit a file to make the site yours. Everything personal is entered in
 
 1. **Claim the site.** Give the app a `Setup__Key` (16 or more random characters, on the server only), start it and open
    `/setup` once to create the owner account. See [Claim the site](docs/new-user-guide.md#3-claim-the-site-and-use-the-admin).
-2. **Run the setup wizard** at `/admin/welcome` (it opens right after `/setup`): pick a template, enter your basics, optionally add a
+2. **Run the setup wizard** at `/admin/welcome` (you sign in after `/setup` and land there): pick a template, enter your basics, optionally add a
    photo, choose an accent colour and starter content, and publish. Nothing is public until you publish.
 3. **Keep editing** at `/admin`: the profile, the home page introduction, metrics and About page, the sections, the
    template, the photo, and every list of content at `/admin/content`. Move content between sites with the export and

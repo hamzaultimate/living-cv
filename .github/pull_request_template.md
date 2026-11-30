@@ -12,7 +12,7 @@
 
 - [ ] Branched from `develop` and targeting `develop`
 - [ ] `dotnet build` succeeds with no new warnings
-- [ ] Content/identity changes are data-driven (seed JSON / `Site` config), not hardcoded in Razor
+- [ ] Content is data: no content outside templates and the DB (see CONTRIBUTING.md)
 - [ ] Added an EF Core migration if an entity changed
 - [ ] Verified the affected page(s) render and degrade gracefully when the DB is empty
 
