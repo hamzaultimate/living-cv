@@ -84,7 +84,7 @@ Every phase ends in a shippable, working app. Phases 0 to 4 are the critical pat
 - Exit criteria: output of every public page is unchanged for the demo persona.
 
 ### Phase 1: Owner auth, setup key, and uploads
-**Status: done** (pending independent review).
+**Status: done** (merged, #33).
 
 - **One-time registration, one account only.** `/setup` creates the owner account and then
   permanently closes (returns 404) once any user exists. The database holds at most one user,
@@ -144,7 +144,7 @@ Implementation notes (decisions worth reviewing):
   discarding `/admin` edits, and resets the photo URL, orphaning the uploaded file.
 
 ### Phase 2: Template engine v1
-**Status: done** (pending independent review).
+**Status: done** (merged, #34).
 
 - `TemplateDefinition` manifest (JSON, in repo): key, name, profession, archetype, section list,
   labels, skill groups, starter content, default theme.
@@ -198,7 +198,7 @@ Implementation notes (decisions worth reviewing):
   `/og.png` keeps the software look.
 
 ### Phase 3: 4-step onboarding wizard
-**Status: done** (pending independent review).
+**Status: done** (merged, #35).
 
 Shown on first run (after setup key) and re-runnable from admin.
 1. **Template**: cards grouped by profession with thumbnail preview and "what's included".
@@ -273,11 +273,11 @@ Implementation notes (decisions worth reviewing):
 Split so users are never left with content they cannot edit:
 - **4a (release gate for the wizard):** Experience, Skills, Projects/Work, Certifications.
   List with reorder, create/edit/delete, slug generation, image upload for hero and
-  screenshots, validation, unsaved-change warning. **Status: done** (pending independent review); notes below.
+  screenshots, validation, unsaved-change warning. **Status: done** (merged, #36); notes below.
 - **4b (split in two PRs):** **4b-1 merged (#43)** = Talks, Testimonials and Blog (Markdown with safe server-side preview, drafts); **4b-2 merged (#49)** = hero / metrics / About editing and
   section on/off and ordering. Status, notes and the 4b-2 brief are in "Phase 4b: status and hand-over" below.
 - **4c:** JSON export/import of all content. This replaces hand-editing seed files and gives
-  backup and portability. **Status: done** (pending independent review); notes, decisions and known gaps are in "Phase 4c: status and hand-over" below.
+  backup and portability. **Status: done** (merged, #50); notes, decisions and known gaps are in "Phase 4c: status and hand-over" below.
 Wizard and 4a ship together; 4b and 4c follow.
 
 Implementation notes for 4a (decisions worth reviewing):
@@ -341,7 +341,7 @@ Implementation notes for 4a (decisions worth reviewing):
   pages, `ContentEditor`, `FormCheck`, the `editor` manifest block and the stamp pattern are reusable for those. 4c (JSON export and import) should
   export `ConcurrencyStamp`-free rows and decide how imported rows interact with the unique name and slug rules above.
 
-### Phase 4b: status and hand-over (4b-1 merged in #43; 4b-2 stages A and B done, pending review)
+### Phase 4b: status and hand-over (4b-1 merged in #43; 4b-2 merged in #49)
 **Split.** 4b-1 = Talks, Testimonials and the Blog editors (this PR). 4b-2 = hero / metrics / About editing and section on/off + ordering (a later PR; **stages A and B done**). 4c (JSON
 export / import) is untouched. Everything follows the 4a pattern: `ContentPageModel` / `ContentListModel` / `ContentDeleteModel`, `FormCheck`, `ContentEditor` (row stamp, list stamp,
 `CommitAsync` -> `ProfileEditor.AfterContentCommitAsync`), the manifest `editor` block, `admin-unsaved.js`.
@@ -470,7 +470,7 @@ cache invalidation.
 **4c pointer.** JSON export / import of all content (backup, portability): export `ConcurrencyStamp`-free rows (and the profile, sections and uploads manifest), decide how imported rows interact with the unique keys
 (talk title, testimonial author + quote start, blog slug, project slug, certification / skill name, role company + title) and with `Seed:Mode`; reuse `ContentEditor` for writes and `SafeMd` rules for imported posts.
 
-### Phase 4c: status and hand-over (done, pending independent review)
+### Phase 4c: status and hand-over (done, merged in #50)
 
 **Goal.** One JSON file with all content: a backup, a way to move between sites and templates, and a replacement for hand-editing the seed files.
 
@@ -534,7 +534,7 @@ download with `nosniff`). Two exports of the same data are byte-identical apart 
 **What remains.** Phase 5 (more templates) and 6 (CV output per template) are untouched. The unique-index gap for names that the editors share (two simultaneous creates of one skill name) is still known; the import re-checks keys at confirm but has the same theoretical race.
 
 ### Phase 5: Remaining templates and archetypes
-**Status: step 1 done** (gallery, Design & UX, Photography & Film; pending independent review). **Step 2 done** (results layout, Marketing & Content, Sales & Business Development; pending independent review). **Step 3 done** (Finance & Accounting on the results layout; pending independent review): this "step 3" is the third piece of work in the order they were done (step 2 left Finance as a preset on the results layout), not item 3 of the numbered list below. **Step 4 done** (Education on the Credentials layout; pending independent review): this is item 3 of the numbered list. **Step 5 done** (Data & Analytics and Product & Project Management on the Showcase layout, item 4 of the list; independent review done and its findings fixed). Every item of the list is therefore done. Notes are in "Phase 5 step 1" to "Phase 5 step 5" below.
+**Status: step 1 done** (gallery, Design & UX, Photography & Film; merged, #51). **Step 2 done** (results layout, Marketing & Content, Sales & Business Development; merged, #52). **Step 3 done** (Finance & Accounting on the results layout; merged, #53): this "step 3" is the third piece of work in the order they were done (step 2 left Finance as a preset on the results layout), not item 3 of the numbered list below. **Step 4 done** (Education on the Credentials layout; merged, #59): this is item 3 of the numbered list. **Step 5 done** (Data & Analytics and Product & Project Management on the Showcase layout, item 4 of the list; independent review done and its findings fixed; merged, #60). Every item of the list is therefore done. Notes are in "Phase 5 step 1" to "Phase 5 step 5" below.
 
 Build one archetype per step, then the presets that use it:
 1. Gallery layout, then Design & UX, Photography/Creative. **Done.**
@@ -543,7 +543,7 @@ Build one archetype per step, then the presets that use it:
 4. Data & Analytics and Product/Project Management on the Showcase layout. **Done** (see "Phase 5 step 5").
 Each template needs a preset, theme, starter content, thumbnail, and a11y/contrast check.
 
-#### Phase 5 step 1: gallery archetype, Design & UX, Photography & Film (done, pending independent review)
+#### Phase 5 step 1: gallery archetype, Design & UX, Photography & Film (done, merged in #51)
 
 **Scope.** One new layout archetype and two presets on it. No migration, no change to the Software or Healthcare public output (the Software parity snapshots pass unedited, and a before / after render of
 13 Healthcare and Software routes was identical apart from asset fingerprints), no CSP change, no new script. `/cv`, `/cv.pdf` and `/og.png` keep the Software look (Phase 6).
@@ -602,7 +602,7 @@ link names, reduced motion); no inline script, handler or player in the partials
 **What remains in Phase 5.** Education on the existing Credentials layout (a preset only, plus tests added to the Credentials checks); Data & Analytics and Product / Project Management on the existing Showcase layout (presets only).
 The gallery work shows the pattern for the new Results archetype: partials plus the optional page overrides, `Archetypes.Implemented`, theme variables read with fallbacks, a keyed list in the tests, and a before / after render proving Software and Healthcare did not move.
 
-#### Phase 5 step 2: results archetype, Marketing & Content, Sales & Business Development (done, pending independent review)
+#### Phase 5 step 2: results archetype, Marketing & Content, Sales & Business Development (done, merged in #52)
 
 **Scope.** One new layout archetype and two presets on it. No migration, no change to the Software, Healthcare or gallery public output (the Software parity snapshots pass unedited, and a before / after render of 14 routes for Software, Healthcare, Design & UX and Photography & Film was identical apart from asset fingerprints, taken at the start, after the layout and after each preset), no CSP change, no new script. `/cv`, `/cv.pdf` and `/og.png` keep the Software look (Phase 6).
 
@@ -640,7 +640,7 @@ The gallery work shows the pattern for the new Results archetype: partials plus 
 
 **What remains in Phase 5.** Education on the existing Credentials layout (a preset only, plus tests added to the Credentials checks); Data & Analytics and Product / Project Management on the existing Showcase layout (presets only). Finance & Accounting followed as a preset on the results layout (see "Phase 5 step 3").
 
-#### Phase 5 step 3: Finance & Accounting on the results layout (done, pending independent review)
+#### Phase 5 step 3: Finance & Accounting on the results layout (done, merged in #53)
 
 **Scope.** One preset on the existing results archetype: manifest, starter, theme, thumbnail, starter pictures, tests added to the existing keyed lists and docs. No C# change, no Razor change, no migration, no CSP change, no new script, no new copy key. `/cv`, `/cv.pdf` and `/og.png` keep the Software look (Phase 6). The Software, Healthcare, Gallery, Marketing and Sales public output did not change: a before / after render of 14 routes (home, about, experience, projects, one project, a missing project, skills, certifications, cv, contact, sitemap, blog, talks, one blog post) for each of those six templates, in two content modes (the demo seed switched to the template, and the template's own starter), taken from a clean `origin/develop` copy and again after the preset was added, was identical byte for byte after normalising asset fingerprints (168 pages), and the Software parity snapshots were not edited. The shared stylesheet is the one thing that changes for everyone: it gains the new theme's `[data-template="finance-accounting"]` rules, which no other template matches. The committed `wwwroot/css/app.css` is the LF build output that CI regenerates and compares (`git diff --exit-code` after a build); it differs from develop's file only by the three finance theme blocks (checked rule by rule: every other rule is develop's, in the same order). On Windows with `core.autocrlf=true` a local build writes a byte-different but equivalent file (two selector lists come out unmerged), which must not be committed: restore the committed file, or build from an LF export, before committing.
 
@@ -684,7 +684,7 @@ The gallery work shows the pattern for the new Results archetype: partials plus 
 
 **What remains in Phase 5.** Education on the existing Credentials layout (a preset only, plus tests added to the Credentials checks); Data & Analytics and Product / Project Management on the existing Showcase layout (presets only).
 
-#### Phase 5 step 4: Education on the Credentials layout (done, pending independent review)
+#### Phase 5 step 4: Education on the Credentials layout (done, merged in #59)
 
 **Scope.** One preset on the existing Credentials layout (the one Healthcare uses): manifest, starter, theme, thumbnail, four starter pictures, the committed stylesheet's three theme blocks, tests added to the existing keyed lists and docs. No C# change, no Razor change, no migration, no CSP change, no new script, no new copy key. `/cv`, `/cv.pdf` and `/og.png` keep the Software look (Phase 6). Design and plan: `docs/superpowers/specs/2026-11-19-education-template-design.md` and `docs/superpowers/plans/2026-11-19-education-template.md`.
 Footprint under `src` against the Finance branch it is stacked on: 10 files, 477 insertions and 1 deletion (the theme file and its `@import` line, `template.json`, `starter.json`, `preview.png`, the four SVGs and one changed line of the committed stylesheet).
@@ -1116,14 +1116,12 @@ hover and focus states beyond the keyboard check (which covers the home page onl
 
 **Known gaps.**
 - Nothing the audit reported is left open: all three rules are fixed. What follows is latent or out of scope.
-- Latent color-contrast: the owner-pickable light accents data-analytics "orange" (`#c2410c`, 4.27:1 on the accent tint over the background), design-ux "coral" (`#be3f0a`, 4.39:1) and marketing-content "cyan" (`#0e7490`, 4.49:1) are under 4.5:1. They are an opt-in in each `template.json`, and the audit published with no accent picked.
-  The new tint test checks the default tokens only.
+- Fixed after Phase 7 (contrast follow-up): the owner-pickable light accents were checked against their own tint (`TemplateOnboardingManifestTests.EveryAccentOption_KeepsBodyTextContrast_OnItsOwnTint`, every option of every template, both modes, on `bg` and `surface`). Four were under 4.5:1 and were darkened: data-analytics "orange" `#c2410c` to `#b93b0a` (4.29 to 4.67), design-ux "coral" `#be3f0a` to `#b43a09` (4.41 to 4.80), product-management "green" `#047857` to `#047253` (4.49 to 4.86; not in the list above), and marketing-content "cyan" `#0e7490` to `#0d6f8a` (4.50 to 4.79; it was exactly on the line, not under it). An owner who had picked one of these sees a slightly darker accent. The default-token test (`ThemeStylesheetTests`) is unchanged.
 - Latent: the accent at 10% over `surface-2` is 4.0 to 4.4:1 in light mode on most templates. No audited page puts `.btn-primary` or the active chip on `surface-2`, so axe found none; the test checks `bg` and `surface`. Fixing it would retune every template's light accent.
-- Latent: the design-ux "coral" light accent (`#be3f0a`) still differs from the new design-ux default (`#b43a09`); the dark values match. A one-line change to the manifest option would align it, but it changes what an owner who picked coral sees.
+- Fixed with the contrast follow-up: the design-ux "coral" light accent now equals the design-ux default (`#b43a09`); the dark values already matched.
 - Latent: `.btn-primary:hover` is `bg-accent/20`, and `text-accent` on it is about 4.10 to 4.34:1 on software and design-ux (better than the old 3.71, still under 4.5). axe checks only the resting state.
 - Latent: a video cover on a `/projects` card says "play" in its hover hint while its accessible name says "View ... media". No sample content has a video cover, so neither the audit nor the new test meets it.
 - Test limitation: the translucent-accent check in `ThemeStylesheetTests` skips variant prefixes, so a translucent accent in a hover or focus state would not be caught.
-- The earlier phases' headings (Phase 4, Phase 5 steps) still say "pending independent review"; only 6a to 6c were corrected here.
 - No automated guard or CI job keeps these results true, and the audit harness is scratch tooling that is not committed.
 - Performance numbers are localhost and indicative only. The totals above exclude `ImageProcessorTests`.
 

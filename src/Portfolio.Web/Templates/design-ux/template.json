@@ -10,7 +10,7 @@
     "default": "design-ux",
     "themeColor": "#111113",
     "accents": [
-      { "key": "coral", "label": "Coral", "dark": { "accent": "#ff8a65", "strong": "#ffb096" }, "light": { "accent": "#be3f0a", "strong": "#92320e" } },
+      { "key": "coral", "label": "Coral", "dark": { "accent": "#ff8a65", "strong": "#ffb096" }, "light": { "accent": "#b43a09", "strong": "#92320e" } },
       { "key": "violet", "label": "Violet", "dark": { "accent": "#b79cff", "strong": "#d0bfff" }, "light": { "accent": "#6d28d9", "strong": "#5b21b6" } },
       { "key": "teal", "label": "Teal", "dark": { "accent": "#2dd4bf", "strong": "#5eead4" }, "light": { "accent": "#0f766e", "strong": "#115e59" } },
       { "key": "gold", "label": "Gold", "dark": { "accent": "#fbbf24", "strong": "#fcd34d" }, "light": { "accent": "#a84a09", "strong": "#92400e" } }

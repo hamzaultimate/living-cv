@@ -262,6 +262,33 @@ public class TemplateOnboardingManifestTests
             }
     }
 
+    /// <summary>A translucent colour painted over an opaque one, as the browser shows it.</summary>
+    private static (int R, int G, int B) Over((int R, int G, int B) top, double alpha, (int R, int G, int B) under) =>
+        ((int)Math.Round(alpha * top.R + (1 - alpha) * under.R), (int)Math.Round(alpha * top.G + (1 - alpha) * under.G), (int)Math.Round(alpha * top.B + (1 - alpha) * under.B));
+
+    /// <summary>
+    /// .btn-primary and the active .filter-chip set text-accent on bg-accent/10, on the page or on a card. ThemeStylesheetTests checks that
+    /// for each template's default accent; an owner can pick any listed accent instead, so each of those has to hold too.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(ShippedKeys))]
+    public void EveryAccentOption_KeepsBodyTextContrast_OnItsOwnTint(string key)
+    {
+        var t = Load(key);
+        var low = new List<string>();
+        foreach (var accent in t.Theme.Accents)
+            foreach (var (mode, tone) in new[] { ("dark", accent.Dark), ("light", accent.Light) })
+            {
+                var backgrounds = Backgrounds(t, mode);
+                foreach (var (name, background) in new[] { ("bg", backgrounds[0]), ("surface", backgrounds[1]) })
+                {
+                    var ratio = Contrast(Hex(tone.Accent), Over(Hex(tone.Accent), 0.1, background));
+                    if (ratio < 4.5) low.Add($"{key} {accent.Key} {mode}: {tone.Accent} on accent/10 over {name} is {ratio:F2}:1, below 4.5:1.");
+                }
+            }
+        Assert.True(low.Count == 0, string.Join(Environment.NewLine, low));
+    }
+
     // ---- sample content source ----
 
     [Fact]
