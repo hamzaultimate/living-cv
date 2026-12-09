@@ -44,10 +44,10 @@ else
                 {
                     <tr id="row-@r.Id">
                         <th scope="row">@r.Title</th>
-                        <td>@r.Detail @if (!string.IsNullOrEmpty(r.Meta)) { <span class="adm-hint">@r.Meta</span> }</td>
+                        <td data-label="Details">@r.Detail @if (!string.IsNullOrEmpty(r.Meta)) { <span class="adm-hint">@r.Meta</span> }</td>
                         @if (Model.CanReorder)
                         {
-                            <td>
+                            <td data-label="Order">
                                 <div class="adm-order">
                                     <form method="post" asp-page="@pageName" asp-page-handler="Move" asp-route-id="@r.Id">
                                         <input type="hidden" name="direction" value="up" />
@@ -62,7 +62,7 @@ else
                                 </div>
                             </td>
                         }
-                        <td>
+                        <td data-label="Actions">
                             <div class="adm-order">
                                 <a class="adm-btn" href="@Model.ListUrl/edit/@r.Id" aria-label="Edit: @r.Title">Edit</a>
                                 @if (r.Extra is { } extra)
