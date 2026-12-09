@@ -126,6 +126,9 @@
     "aboutDescription": "{name} — {title} with 9+ years building reliable, high-performance .NET systems, now bringing applied AI into production."
   },
   "copy": {
+    "about": {
+      "empty": "Nothing here yet: the About text has not been written."
+    },
     "layout": { "footerNote": "ASP.NET Core · SQL Server · Plesk" },
     "home": {
       "workEyebrow": "Selected work",

@@ -153,6 +153,9 @@
   },
   "starter": { "file": "starter.json" },
   "copy": {
+    "about": {
+      "empty": "This page has no teaching statement yet. Please check back soon."
+    },
     "layout": { "footerNote": "Professional portfolio. It contains no pupil information." },
     "home": {
       "workEyebrow": "Curriculum & initiatives",

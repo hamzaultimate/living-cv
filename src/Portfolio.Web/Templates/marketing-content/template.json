@@ -349,6 +349,9 @@
     "file": "starter.json"
   },
   "copy": {
+    "about": {
+      "empty": "The about copy is still being written. Check back for the full story."
+    },
     "layout": {
       "footerNote": "Marketing and content portfolio. Results are shared with permission."
     },
