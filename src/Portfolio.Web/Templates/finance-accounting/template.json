@@ -350,6 +350,9 @@
     "file": "starter.json"
   },
   "copy": {
+    "about": {
+      "empty": "The professional summary has not been added yet."
+    },
     "layout": {
       "footerNote": "Finance and accounting portfolio. Figures and clients are shared with permission."
     },

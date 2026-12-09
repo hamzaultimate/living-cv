@@ -13,6 +13,12 @@
     nav.querySelectorAll('a').forEach(function (link) {
       link.addEventListener('click', closeMenu);
     });
+    // Escape closes an open menu and hands focus back to its button, so a keyboard user is not left inside a hidden list.
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || nav.classList.contains('hidden')) return;
+      closeMenu();
+      btn.focus();
+    });
   }
 
   const themeBtn = document.getElementById('theme-btn');
@@ -186,6 +192,26 @@
       document.body.style.overflow = 'hidden';
       btnClose.focus();
     }
+    // Tab and Shift+Tab cycle through the visible controls of the dialog instead of leaving it.
+    function trapTab(e) {
+      const controls = Array.prototype.filter.call(
+        overlay.querySelectorAll('button, video[controls]'),
+        function (c) { return c.style.display !== 'none' && c.offsetParent !== null; });
+      if (!controls.length) return;
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      const active = document.activeElement;
+      if (!overlay.contains(active) || controls.indexOf(active) === -1) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && active === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
     function close() {
       videoEl.pause();
       overlay.classList.add('hidden');
@@ -206,6 +232,7 @@
     document.addEventListener('keydown', function (e) {
       if (overlay.classList.contains('hidden')) return;
       if (e.key === 'Escape') close();
+      else if (e.key === 'Tab') trapTab(e);
       else if (activeItems.length > 1 && e.key === 'ArrowLeft') go(-1);
       else if (activeItems.length > 1 && e.key === 'ArrowRight') go(1);
     });
