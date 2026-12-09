@@ -63,7 +63,7 @@ public class EditModel : ContentPageModel
         // The seeder identifies a skill by its name, so two skills with one name would break Seed:Mode=Authoritative.
         if (name is not null && c.IsValid(nameof(Form.Name))
             && await Db.Skills.AnyAsync(x => x.Id != id && x.Name.ToLower() == name.ToLower(), ct))
-            c.Error(nameof(Form.Name), $"You already have a {View.ItemLabelLower} called \"{name}\". Edit that one instead.");
+            c.Error(nameof(Form.Name), NameTakenMessage(name));
 
         if (!ModelState.IsValid)
         {
@@ -101,7 +101,9 @@ public class EditModel : ContentPageModel
         if (outcome != SaveOutcome.Saved)
         {
             await LoadGroupsAsync(ct);
-            AddConflict(id is null);
+            // The pre-check above can pass for two requests at once; the unique index on the normalised name then refuses the second one, and it gets the same message.
+            if (outcome == SaveOutcome.Duplicate) new FormCheck(ModelState, View).Error(nameof(Form.Name), NameTakenMessage(name!));
+            else AddConflict(id is null);
             return Page();
         }
 
@@ -114,6 +116,8 @@ public class EditModel : ContentPageModel
         // No fragment: a browser skips autofocus when the address has one, and the saved message should take focus.
         return Redirect(ListUrl);
     }
+
+    private string NameTakenMessage(string name) => $"You already have a {View.ItemLabelLower} called \"{name}\". Edit that one instead.";
 
     private async Task LoadGroupsAsync(CancellationToken ct)
     {
