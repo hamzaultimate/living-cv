@@ -111,6 +111,36 @@ public class ThemeStylesheetTests
     private static (int R, int G, int B) Over((int R, int G, int B) top, double alpha, (int R, int G, int B) under) =>
         ((int)Math.Round(alpha * top.R + (1 - alpha) * under.R), (int)Math.Round(alpha * top.G + (1 - alpha) * under.G), (int)Math.Round(alpha * top.B + (1 - alpha) * under.B));
 
+    /// <summary>One way the stylesheet paints text on a translucent accent: the text token and the tint's opacity (0..1).</summary>
+    internal readonly record struct TintTreatment(string Rule, string State, string TextToken, double Alpha);
+
+    /// <summary>
+    /// Reads Styles/app.css for the components that put text on a tint of the accent (.btn-primary, the active .filter-chip, .badge-earned),
+    /// so the checks follow whatever the stylesheet says: the resting state and, where the rule has one, the hover state.
+    /// </summary>
+    internal static List<TintTreatment> TintTreatments()
+    {
+        var app = File.ReadAllText(Path.Combine(Web, "Styles", "app.css"));
+        var found = new List<TintTreatment>();
+        foreach (var rule in new[] { ".btn-primary", ".filter-chip.is-active", ".badge-earned" })
+        {
+            var m = Regex.Match(app, Regex.Escape(rule) + @"\s*\{\s*@apply\s+(?<body>[^;}]*);");
+            Assert.True(m.Success, $"Styles/app.css has no @apply rule for {rule}.");
+            var tokens = m.Groups["body"].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            string? Find(string pattern) => tokens.Select(t => Regex.Match(t, "^" + pattern + "$")).FirstOrDefault(x => x.Success)?.Value;
+            var text = Find(@"text-accent(-strong)?") ?? throw new InvalidOperationException($"{rule} sets no text-accent colour.");
+            var tint = Find(@"bg-accent/\d+") ?? throw new InvalidOperationException($"{rule} sets no accent tint.");
+            found.Add(new(rule, "rest", text, double.Parse(tint[(tint.IndexOf('/') + 1)..], CultureInfo.InvariantCulture) / 100));
+            var hoverTint = Find(@"hover:bg-accent/\d+");
+            var hoverText = Find(@"hover:text-accent(-strong)?");
+            if (hoverTint is not null || hoverText is not null)
+                found.Add(new(rule, "hover", hoverText?["hover:".Length..] ?? text,
+                    hoverTint is null ? found[^1].Alpha : double.Parse(hoverTint[(hoverTint.IndexOf('/') + 1)..], CultureInfo.InvariantCulture) / 100));
+        }
+        Assert.Contains(found, t => t.Rule == ".btn-primary" && t.State == "hover");
+        return found;
+    }
+
     [Theory]
     [InlineData("dark")]
     [InlineData("light")]
@@ -120,26 +150,45 @@ public class ThemeStylesheetTests
             .Prepend(("software", BaseBlock(mode)));
         var low = new List<string>();
         foreach (var (key, c) in looks)
-            // .btn-primary and the active .filter-chip are text-accent on bg-accent/10, on the page background or a card.
-            foreach (var background in new[] { "bg", "surface" })
-            {
-                var tint = Over(c["accent"], 0.1, c[background]);
-                if (Contrast(c["accent"], tint) < 4.5)
-                    low.Add($"{key} {mode}: accent on accent/10 over {background} is {Contrast(c["accent"], tint):F2}:1, below 4.5:1.");
-            }
+            // The tinted components sit on the page background, a card or a raised surface (surface-2), at rest and on hover.
+            foreach (var t in TintTreatments())
+                foreach (var background in new[] { "bg", "surface", "surface-2" })
+                {
+                    var text = c[t.TextToken["text-".Length..]];
+                    var ratio = Contrast(text, Over(c["accent"], t.Alpha, c[background]));
+                    if (ratio < 4.5)
+                        low.Add($"{key} {mode}: {t.Rule} {t.State}: {t.TextToken} on accent/{t.Alpha * 100:0} over {background} is {ratio:F2}:1, below 4.5:1.");
+                }
         Assert.True(low.Count == 0, string.Join(Environment.NewLine, low));
     }
 
-    /// <summary>A translucent accent is below 4.5:1 on the light surfaces of most themes, so text uses the accent at full strength.</summary>
+    [Fact]
+    public void TheTintTreatments_AreTheOnesTheContrastChecksAssume()
+    {
+        // Guards the parser above: if the rules change shape, the checks must still see the resting and the hover state.
+        var treatments = TintTreatments();
+        Assert.Equal(3, treatments.Select(t => t.Rule).Distinct().Count());
+        Assert.All(treatments, t => Assert.InRange(t.Alpha, 0.01, 0.6));
+    }
+
+    /// <summary>
+    /// A translucent accent is below 4.5:1 on the light surfaces of most themes, so text uses the accent at full strength.
+    /// Variant prefixes (hover:, focus:, group-hover: ...) count: a state that sets translucent text is as much a failure as the resting state.
+    /// Covers the public pages and the @apply rules in the stylesheets.
+    /// </summary>
     [Fact]
     public void NoPublicPage_SetsTextInATranslucentAccent()
     {
         var pages = Path.Combine(Web, "Pages");
         var offenders = Directory.EnumerateFiles(pages, "*.cshtml", SearchOption.AllDirectories)
             .Where(f => !f.StartsWith(Path.Combine(pages, "Admin"), StringComparison.OrdinalIgnoreCase))
-            .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"<(?!svg\b)\w+\b[^>]*\bclass=""[^""]*(?<![\w:-])text-accent(-strong)?/\d+[^""]*""[^>]*>")
+            .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"<(?!svg\b)\w+\b[^>]*\bclass=""[^""]*(?<![\w-])text-accent(-strong)?/\d+[^""]*""[^>]*>")
                 .Select(m => $"{Path.GetRelativePath(pages, f)}: {m.Value}"))
             .ToList();
+        var styles = Path.Combine(Web, "Styles");
+        offenders.AddRange(Directory.EnumerateFiles(styles, "*.css", SearchOption.AllDirectories)
+            .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"@apply[^;}]*(?<![\w-])text-accent(-strong)?/\d+[^;}]*;")
+                .Select(m => $"{Path.GetRelativePath(Web, f)}: {m.Value}")));
         Assert.True(offenders.Count == 0, "Text set in a translucent accent:" + Environment.NewLine + string.Join(Environment.NewLine, offenders));
     }
 
