@@ -18,6 +18,9 @@ public class PortfolioDbContext : DbContext
     public DbSet<OwnerAccount> OwnerAccounts => Set<OwnerAccount>();
     public DbSet<ListStamp> ListStamps => Set<ListStamp>();
 
+    /// <summary>Name of the shadow property (a stored computed column) that holds a skill's normalised name and carries the unique index.</summary>
+    public const string SkillNameKey = "NameKey";
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<SiteProfile>(e =>
@@ -95,6 +98,11 @@ public class PortfolioDbContext : DbContext
             e.Property(x => x.ConcurrencyStamp).HasMaxLength(IOrderedContent.StampLength).IsConcurrencyToken();
             e.Property(x => x.Name).HasMaxLength(100);
             e.Property(x => x.Group).HasMaxLength(60);
+            // The normalised name (lower case, surrounding spaces trimmed) is a stored computed column, so the database itself refuses a second skill with the
+            // same name however it is written, even from two requests at the same moment. A shadow property: no code sets it. The same expression runs on SQL Server
+            // and SQLite (the tests); LOWER is case-folding for the provider's own rules, which is what the editors' duplicate check (ToLower) uses too.
+            e.Property<string>(SkillNameKey).HasMaxLength(100).HasComputedColumnSql("LOWER(LTRIM(RTRIM([Name])))", stored: true);
+            e.HasIndex(SkillNameKey).IsUnique().HasDatabaseName("IX_Skills_NameKey").HasFilter(null); // the column is never NULL (Name is required), so no filter
         });
 
         b.Entity<Certification>(e =>

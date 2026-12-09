@@ -201,7 +201,7 @@ public class SiteProfileProvider : ISiteProfileProvider
 
     /// <summary>True for a primary-key / unique-index violation: SQL Server 2627 and 2601, or the
     /// equivalent SQLite extended codes (used by the test database).</summary>
-    internal static bool IsDuplicateKey(Exception ex)
+    public static bool IsDuplicateKey(Exception ex)
     {
         for (var e = ex; e is not null; e = e.InnerException)
         {

@@ -73,18 +73,16 @@ public sealed class TemplateView
     {
         get
         {
-            if (Accent is { } picked && IsHex(picked.Light.Strong)) return picked.Light.Strong;
+            if (Accent is { } picked && HexColour.IsValid(picked.Light.Strong)) return picked.Light.Strong;
             var own = Copy.Cv.AccentText();
-            return IsHex(own) ? own : CvSections.DefaultAccent;
+            return HexColour.IsValid(own) ? own : CvSections.DefaultAccent;
         }
     }
-
-    private static bool IsHex(string? value) => value is not null && System.Text.RegularExpressions.Regex.IsMatch(value, "^#[0-9a-fA-F]{6}$");
 
     private static (string Accent, string Strong)? Channels(string accent, string strong)
     {
         static string? One(string hex) =>
-            System.Text.RegularExpressions.Regex.IsMatch(hex, "^#[0-9a-fA-F]{6}$")
+            HexColour.IsValid(hex)
                 ? $"{Convert.ToInt32(hex.Substring(1, 2), 16)} {Convert.ToInt32(hex.Substring(3, 2), 16)} {Convert.ToInt32(hex.Substring(5, 2), 16)}"
                 : null;
         return One(accent) is { } a && One(strong) is { } s ? (a, s) : null;

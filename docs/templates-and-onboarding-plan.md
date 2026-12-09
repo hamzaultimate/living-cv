@@ -309,7 +309,7 @@ Implementation notes for 4a (decisions worth reviewing):
   (a site-relative value is accepted only when it is exactly the one already stored, because older seeded entries use `/img/...`), enums from
   allow-lists, free-text dates (`2021`, `Mar 2021`, `2021-03`) parsed for order and for the future (earned certifications cannot be future-dated; the
   clock is `TimeProvider`). Skill names, certification names and role (company, title) must be unique case-insensitively, because the authoritative
-  seeder keys on them, and a `|` is refused in a role's company or title because that key joins them with one (a value the row already has is kept as stored). Two simultaneous identical creates can still both pass the pre-check (no unique index on these names): a known gap. No field of these four sections is Markdown (the public pages print project text as plain text), so `Md` is not involved.
+  seeder keys on them, and a `|` is refused in a role's company or title because that key joins them with one (a value the row already has is kept as stored). Two simultaneous identical creates can still both pass the pre-check for certification names and roles (no unique index on those): a known gap. Skill names now have one (see "Skill names are unique in the database" below). No field of these four sections is Markdown (the public pages print project text as plain text), so `Md` is not involved.
 - **Project addresses.** Generated from the title (accents folded, everything else a hyphen), numbered on collision, reserved words suffixed; typed
   addresses must be lower-case letters, digits and single hyphens and not reserved or taken; an edit keeps the current address exactly as stored (an unchanged legacy address is never re-validated) unless the owner types a
   different one (an emptied box keeps it too). A renamed or removed address answers the ordinary 404 (no redirect is kept). A unique-index violation
@@ -531,7 +531,14 @@ download with `nosniff`). Two exports of the same data are byte-identical apart 
 15. No automation reads the page: there is no API; it is an owner page.
 16. Only the first created row of a table is taken under the list stamp; later created rows use `++next` from the positions read once. An editor create committing between two import creates can therefore share a position until the order step renumbers, and if a second list change overlaps the order step the duplicate can remain (the page tells the owner to reorder). Alternative if it matters: take the stamp per created row, at the cost of one list-stamp change per row.
 
-**What remains.** Phase 5 (more templates) and 6 (CV output per template) are untouched. The unique-index gap for names that the editors share (two simultaneous creates of one skill name) is still known; the import re-checks keys at confirm but has the same theoretical race.
+**What remains.** Phase 5 (more templates) and 6 (CV output per template) are untouched. The unique-index gap for names that the editors share (two simultaneous creates of one skill name) is still known; the import re-checks keys at confirm but has the same theoretical race. **Update:** the skill-name part is closed, see "Skill names are unique in the database" below. Certification names and roles (company + title) still have only the pre-check.
+
+### Skill names are unique in the database (follow-up to 4c)
+- **Index.** Migration `AddSkillNameUniqueIndex` (additive, no renames, D3): `Skills.NameKey`, a stored computed column `LOWER(LTRIM(RTRIM([Name])))` (a shadow property, nothing sets it), with a unique index `IX_Skills_NameKey`. The database now refuses two skills whose names match ignoring case and surrounding spaces, however the rows are written. The same expression runs on SQLite, so the tests exercise the same index.
+- **Existing duplicates: the migration fails, it does not dedupe.** Before anything changes it stops with a message that lists the duplicated names (up to 20), inside the migration's transaction. Chosen because a delete cannot be undone, the copies may sit in different groups (which one to keep is the owner's call), and D3 says additive only. Cost: the site still starts (Program logs a failed migration) but the index is missing until the owner removes or renames the extra skills and restarts. The editors' pre-check has refused duplicates since Phase 4, so a database should only have them from the old race or hand edits.
+- **Violation handling.** `ContentEditor.CommitAsync` already returned `SaveOutcome.Duplicate`; its check now is `SiteProfileProvider.IsDuplicateKey` (SQL Server 2627 / 2601, SQLite unique codes), now public. The skill editor shows the usual "You already have a skill called ..." message on the name field with the form kept; the importer refuses the row ("Another skill was added with the same name while the import was running ..."; the wording now uses the table's own key words instead of a fixed "address name").
+- **Seed.** `Seed:Mode=Authoritative` with a seed file that repeats a skill name (ignoring case) now fails at the insert instead of storing both rows. The shipped seed has no such duplicate.
+- **Known gaps.** Certification names and roles (company + title) still have only the pre-check. `LOWER` follows the provider: SQLite folds ASCII only, SQL Server folds Unicode by its collation. Run on SQLite only; the migration was not run against SQL Server (the generated script was read, see the PR notes).
 
 ### Phase 5: Remaining templates and archetypes
 **Status: step 1 done** (gallery, Design & UX, Photography & Film; merged, #51). **Step 2 done** (results layout, Marketing & Content, Sales & Business Development; merged, #52). **Step 3 done** (Finance & Accounting on the results layout; merged, #53): this "step 3" is the third piece of work in the order they were done (step 2 left Finance as a preset on the results layout), not item 3 of the numbered list below. **Step 4 done** (Education on the Credentials layout; merged, #59): this is item 3 of the numbered list. **Step 5 done** (Data & Analytics and Product & Project Management on the Showcase layout, item 4 of the list; independent review done and its findings fixed; merged, #60). Every item of the list is therefore done. Notes are in "Phase 5 step 1" to "Phase 5 step 5" below.
@@ -905,8 +912,9 @@ data; each template's own accent on the cards (the previews use one accent per a
   provider's version does not move, so the cached entry stays valid. `/og.png` has never had the guard `/cv.pdf` uses (`SkipCacheIfFallback`); the card now also takes its look from those defaults.
   Existing behaviour, not caused by this phase; a follow-up should bump the version when a load replaces a fallback, or skip the cache while defaults are served.
 - A hand edit of `TemplateKey` or `AccentColor` in the database is not evicted from the output cache until the entry expires (up to an hour), as for `/cv.pdf` and `/sitemap.xml`.
-- `IsHex` in `OgStyle`, `TemplateView` and `TemplateValidator` ends its pattern with `$`, which also matches before a trailing newline. It is not reachable from owner input (the values come
-  from shipped manifests); the follow-up is to use `\z` in all three together.
+- ~~`IsHex` in `OgStyle`, `TemplateView` and `TemplateValidator` ended its pattern with `$`, which also matches before a trailing newline.~~ Fixed: the three now share `HexColour.IsValid` (`Services/HexColour.cs`),
+  which checks the characters one by one (`#` and six ASCII hex digits, length exactly 7), so `"#aabbcc\n"` is refused everywhere. It was never reachable from owner input (the values come from shipped manifests).
+  Tests: `HexColourTests` (the helper, plus each of the three call sites with a trailing newline).
 - Social platforms cache link previews for days, so a template change may not show on an already-shared link until the platform refetches.
 
 **Deviations from the spec.**
@@ -1127,7 +1135,7 @@ hover and focus states beyond the keyboard check (which covers the home page onl
 
 ### Phase 7: Cleanup and docs (done, review findings fixed)
 - Done in Phase 7: README, `new-user-guide.md` and `CONTRIBUTING.md` describe the owner's path (`/setup`, the wizard, the admin) and the rule "no content outside templates and the DB"; file-based content management is an advanced section; `appsettings.json` comments say what the code does; `docs/deploying-with-persistent-uploads.md` is the one place for deployment and uploads advice; an accessibility and Lighthouse pass ran on all ten templates (record above).
-- Not done, by decision: removing `Seed:Mode=Authoritative` (kept, documented as destructive and advanced); a CI accessibility job or any automated guard; the Phase 6d follow-ups (the `/og.png` cold-start cache guard, `IsHex` using `\z`).
+- Not done, by decision: removing `Seed:Mode=Authoritative` (kept, documented as destructive and advanced); a CI accessibility job or any automated guard; the Phase 6d follow-up for the `/og.png` cold-start cache guard. The other Phase 6d follow-up, `IsHex` refusing a trailing newline, was done afterwards (`HexColour.IsValid`).
 
 ## 5. Risks
 
