@@ -108,7 +108,7 @@ public class CvCheckPageTests
 
         var html = await owner.GetStringAsync(Path);
 
-        Assert.Contains($"{entries} experience entries", Row(html, "Experience"));
+        Assert.Contains($"{entries} entries under teaching experience", Row(html, "Experience"));
     }
 
     [Fact]
@@ -198,5 +198,44 @@ public class CvCheckPageTests
 
         Assert.Empty(offenders);
         Assert.False(File.Exists(System.IO.Path.Combine(src, "Portfolio.Data", "Seed", "ats-report.json")));
+    }
+
+    [Fact]
+    public async Task WhenTheContentCannotBeRead_ThePageSaysSo_AndShowsNoScore()
+    {
+        using var app = new AdminApp();
+        var owner = await ContentFlow.BlankSiteAsync(app);
+        Assert.Matches(@"<strong data-cv-score>\d+</strong>", await owner.GetStringAsync(Path)); // healthy: a score
+
+        app.FailReadsOf = "Experiences";
+        var html = await owner.GetStringAsync(Path);
+
+        Assert.Contains("We could not read your content just now; try again", html);
+        Assert.DoesNotContain("data-cv-score", html);
+        Assert.DoesNotContain("data-check=", html);
+        Assert.DoesNotContain("out of 100", html);
+
+        app.FailReadsOf = null;
+        Assert.Matches(@"<strong data-cv-score>\d+</strong>", await owner.GetStringAsync(Path)); // and it recovers
+    }
+
+    [Fact]
+    public async Task TheMessages_UseTheTemplatesSectionWords_InEveryTemplate_WithTheSameRules()
+    {
+        using var education = new AdminApp();
+        var teacher = await ContentFlow.BlankSiteAsync(education, "education");
+        var html = await teacher.GetStringAsync(Path);
+
+        var impact = Row(html, "Impact");
+        Assert.Contains("teaching experience", impact);
+        Assert.Contains("curriculum &amp; initiatives", impact);
+        Assert.DoesNotContain("highlight/impact", impact);
+        Assert.Contains("teaching skills", Row(html, "Skills"));
+
+        using var software = new AdminApp();
+        var dev = await ContentFlow.BlankSiteAsync(software);
+        var neutral = Row(await dev.GetStringAsync(Path), "Impact");
+        Assert.DoesNotContain("highlight/impact", neutral); // Software now reads "experience" and "work" in its own words too
+        Assert.Contains("experience", neutral);
     }
 }

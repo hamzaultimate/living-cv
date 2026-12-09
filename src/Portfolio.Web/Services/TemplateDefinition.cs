@@ -296,6 +296,9 @@ public class HomeCopy
     public string CredentialsHeading { get; set; } = "";
     public string SkillsHeading { get; set; } = "";
 
+    /// <summary>Optional small label above the skills heading on the Credentials home page, like the eyebrows of its other sections. Empty (the default) shows none, which is the output of every template that does not set it.</summary>
+    [OptionalCopy] public string SkillsEyebrow { get; set; } = "";
+
     /// <summary>Optional wording of the gallery home page's button to the work grid; <c>{work}</c> is the work section's label. Empty uses "View {work}".</summary>
     [OptionalCopy] public string ViewWork { get; set; } = "";
 

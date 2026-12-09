@@ -108,6 +108,26 @@ public class CredentialsArchetypeTests
     // ---------------------------------------------------------------- the public pages, in the template's own wording
 
     [Theory]
+    [InlineData("healthcare", "Competencies", "Clinical skills")]
+    [InlineData("education", "Strengths", "Teaching skills")]
+    public async Task TheHomeSkillsSection_HasAnEyebrowLikeItsNeighbours_FromTheManifest(string key, string eyebrow, string heading)
+    {
+        using var app = new AdminApp();
+        await DemoSite.ApplyStarterAsync(app, key);
+
+        var (_, html) = await GetAsync(app.NewClient(), "/");
+
+        Assert.Matches($@"<p class=""eyebrow"">{eyebrow}</p>\s*<h2 class=""mt-3 text-2xl md:text-3xl"">{heading}</h2>", html);
+    }
+
+    [Fact]
+    public void TheSkillsEyebrow_IsOptional_AndEmptyByDefault_SoATemplateThatLeavesItOutShowsNone()
+    {
+        Assert.Equal("", new Portfolio.Web.Services.HomeCopy().SkillsEyebrow);
+        Assert.NotNull(typeof(Portfolio.Web.Services.HomeCopy).GetProperty("SkillsEyebrow")!.GetCustomAttributes(typeof(Portfolio.Web.Services.OptionalCopyAttribute), false).SingleOrDefault());
+    }
+
+    [Theory]
     [MemberData(nameof(KeyData))]
     public async Task EveryPublicRoute_RendersInTheTemplatesOwnWording_WithNoSoftwareWording(string key)
     {

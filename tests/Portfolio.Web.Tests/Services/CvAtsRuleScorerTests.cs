@@ -272,4 +272,46 @@ public class CvAtsRuleScorerTests
         Assert.False(bonus.Passed);
         Assert.Equal("No certifications or featured projects on your CV.", bonus.Message);
     }
+
+    private static readonly CvSectionWords TeachingWords = new("teaching experience", "teaching skills", "curriculum & initiatives", "teaching qualifications");
+
+    [Fact]
+    public void WithoutWords_TheMessagesAreTheNeutralOnes()
+    {
+        var report = CvAtsRuleScorer.Score(FullMarksCvData() with { SectionOrder = AllFour });
+
+        Assert.Contains(report.Findings, f => f.Category == "Impact" && f.Message.Contains("highlight/impact lines"));
+    }
+
+    [Fact]
+    public void WithWords_TheMessagesNameTheSectionsTheRuleReads_AndTheScoresDoNotChange()
+    {
+        var data = FullMarksCvData() with { SectionOrder = AllFour };
+        var neutral = CvAtsRuleScorer.Score(data);
+        var worded = CvAtsRuleScorer.Score(data, TeachingWords);
+
+        Assert.Equal(neutral.Score, worded.Score);
+        Assert.Equal(neutral.PointsEarned, worded.PointsEarned);
+        Assert.Equal(neutral.Findings.Select(f => (f.Category, f.Passed, f.Applicable)), worded.Findings.Select(f => (f.Category, f.Passed, f.Applicable)));
+        string Message(string c) => worded.Findings.Single(f => f.Category == c).Message;
+        Assert.Contains("teaching experience and curriculum & initiatives", Message("Impact"));
+        Assert.Contains("teaching experience", Message("Experience"));
+        Assert.Contains("teaching skills", Message("Skills"));
+        Assert.Contains("teaching experience", Message("Dates"));
+        Assert.Contains("teaching qualifications", Message("Bonus"));
+        Assert.DoesNotContain("highlight/impact", Message("Impact"));
+    }
+
+    [Fact]
+    public void WithWords_ASectionThatIsOff_IsLeftOutOfTheMessage_AndNamedWhenNotApplicable()
+    {
+        var report = CvAtsRuleScorer.Score(FullMarksCvData() with { SectionOrder = ["experience", "skills"] }, TeachingWords);
+
+        var impact = report.Findings.Single(f => f.Category == "Impact").Message;
+        Assert.Contains("teaching experience", impact);
+        Assert.DoesNotContain("curriculum", impact);
+        var bonus = report.Findings.Single(f => f.Category == "Bonus");
+        Assert.False(bonus.Applicable);
+        Assert.Equal("Not applicable: neither teaching qualifications nor curriculum & initiatives is on your CV.", bonus.Message);
+    }
 }

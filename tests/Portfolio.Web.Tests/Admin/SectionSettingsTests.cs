@@ -295,7 +295,8 @@ public class SectionSettingsTests
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Keep at least one &quot;Section&quot; switched on that appears in the menu.", html);
+        Assert.Contains("Keep at least one of these switched on, so the menu is not empty: About, Experience, Work, Skills, Certifications, Blog, Talks, Contact.", html);
+        Assert.DoesNotContain("&quot;Section&quot;", html);
         Assert.Equal(before, ProfileFlow.Fingerprint(await ProfileFlow.ProfileAsync(app)));
         Assert.Equal(HttpStatusCode.Redirect, (await SectionsFlow.SaveAsync(owner, r => r.Select(x => x with { Enabled = x.Key == "contact" }).ToList())).StatusCode);
     }

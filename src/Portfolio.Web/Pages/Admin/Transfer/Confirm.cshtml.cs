@@ -44,6 +44,9 @@ public class ConfirmModel : AdminPageModel
             return Page();
         }
         Result = await _import.ApplyAsync(plan, ct);
+        // The import may have switched the template: the page that reports it speaks in the template now in force, not the one the request started with.
+        _template.Reset();
+        View = new EditorView(await _template.GetAsync(), ProfileParts.Transfer);
         return Page();
     }
 

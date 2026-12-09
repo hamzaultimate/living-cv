@@ -131,7 +131,7 @@ public class CvCheckServiceTests
 
         var experience = Row(result, "Experience");
         Assert.Equal(CvCheckStatus.Pass, experience.Status);
-        Assert.StartsWith($"{entries} experience entries", experience.Message);
+        Assert.StartsWith($"{entries} entries under teaching experience", experience.Message);
     }
 
     [Theory]

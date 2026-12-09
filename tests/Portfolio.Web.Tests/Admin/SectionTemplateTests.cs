@@ -61,7 +61,7 @@ public class SectionTemplateTests
         seen.AddRange([dup, forged, moved, conflict]);
 
         for (var i = 0; i < seen.Count; i++)
-            foreach (var neutral in new[] { "Keep at least one section", "Each section needs", "list of sections", "Always shown", "Off until you switch it on", "Name in the menu", "Show on the site", "Section moved", "Site sections" })
+            foreach (var neutral in new[] { "Keep at least one section", "Saves apply at once", "Each section needs", "list of sections", "Always shown", "Off until you switch it on", "Name in the menu", "Show on the site", "Section moved", "Site sections" })
                 Assert.False(seen[i].Contains(neutral), $"screen {i} carries the neutral wording \"{neutral}\"");
     }
 
@@ -73,7 +73,8 @@ public class SectionTemplateTests
 
         var html = await (await SectionsFlow.SaveAsync(owner, r => r.Select(x => x with { Enabled = x.Key == "testimonials" }).ToList())).Content.ReadAsStringAsync();
 
-        Assert.Contains("Keep at least one &quot;Zork&quot; switched on that appears in the menu.", html);
+        Assert.Contains("Keep at least one of these switched on, so the menu is not empty:", html);
+        Assert.DoesNotContain("&quot;Zork&quot;", html);
     }
 
     [Fact]
@@ -181,6 +182,9 @@ public class SectionTemplateTests
         Assert.Contains("Not shown by default for this profession.", html);
         Assert.Contains("Before you publish", html); // the sensitive template's guidance
         var bad = await (await SectionsFlow.SaveAsync(nurse, r => r.Select(x => x with { Enabled = false }).ToList())).Content.ReadAsStringAsync();
-        Assert.Contains("Keep at least one &quot;Page&quot; switched on that appears in the menu.", bad);
+        Assert.Contains("Keep at least one of these switched on, so the menu is not empty:", bad);
+        Assert.DoesNotContain("&quot;Page&quot;", bad);
+        // The names are the template's own, as its menu shows them, with no quotes round them.
+        Assert.Contains("Clinical experience", bad.Substring(bad.IndexOf("so the menu is not empty:", StringComparison.Ordinal)), StringComparison.OrdinalIgnoreCase);
     }
 }

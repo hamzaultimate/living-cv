@@ -29,6 +29,16 @@ public sealed class FakeClock : TimeProvider
 /// Runs a test's action once, just before the next save that writes ordered content (a row's position or a list stamp) or the profile row, then lets that save go on.
 /// The action is another complete request, so a test can make two requests overlap: both have read the list before either has written.
 /// </summary>
+internal sealed class FailingReadHook(AdminApp app) : Microsoft.EntityFrameworkCore.Diagnostics.DbCommandInterceptor
+{
+    public override ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<System.Data.Common.DbDataReader>> ReaderExecutingAsync(System.Data.Common.DbCommand command,
+        Microsoft.EntityFrameworkCore.Diagnostics.CommandEventData eventData, Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<System.Data.Common.DbDataReader> result, CancellationToken cancellationToken = default)
+    {
+        if (app.FailReadsOf is { } table && command.CommandText.Contains(table, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("simulated outage");
+        return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+    }
+}
+
 internal sealed class OrderedSaveHook : Microsoft.EntityFrameworkCore.Diagnostics.SaveChangesInterceptor
 {
     private readonly AdminApp _app;
@@ -96,6 +106,9 @@ public sealed class AdminApp : WebApplicationFactory<Program>
         Assert.Null(BeforeOrderedSave); // the other request really ran in the middle of this one
         return result;
     }
+    /// <summary>While set, every read of the table named here fails, as a database that answers some queries and not others would.</summary>
+    public volatile string? FailReadsOf;
+
     public string UploadsPath { get; } = Directory.CreateTempSubdirectory("lcv-uploads-").FullName;
 
     public AdminApp() : this(SetupKey, null)
@@ -160,7 +173,7 @@ public sealed class AdminApp : WebApplicationFactory<Program>
                 services.Remove(d);
             services.AddDbContext<PortfolioDbContext>(o =>
             {
-                o.UseSqlite(_connection).AddInterceptors(new OrderedSaveHook(this));
+                o.UseSqlite(_connection).AddInterceptors(new OrderedSaveHook(this), new FailingReadHook(this));
                 // The migrations are written for SQL Server, so the SQLite model always differs from their snapshot; real start-up must get past that check.
                 if (_migrationsApplied) o.ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
             });

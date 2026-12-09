@@ -124,7 +124,12 @@ public static class SectionSettings
 
         // A site with no section that has its own page would have an empty menu.
         var anyPage = rows.Any((r, i) => (Find(definition, r.Key)!.Required || r.Enabled) && SectionRegistry.PathFor(r.Key!) is not null);
-        if (!anyPage) check.Error(string.Empty, $"Keep at least one \"{item}\" switched on that appears in the menu.");
+        if (!anyPage)
+        {
+            // In the template's own section names, not the generic item word, and without quotes around them.
+            var menuNames = definition.Sections.Where(d => SectionRegistry.PathFor(d.Key) is not null).Select(d => TemplateView.Cap(d.Label));
+            check.Error(string.Empty, $"Keep at least one of these switched on, so the menu is not empty: {string.Join(", ", menuNames)}.");
+        }
 
         return check.Ok;
     }

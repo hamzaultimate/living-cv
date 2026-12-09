@@ -180,7 +180,7 @@
     "sections": {
       "itemLabel": "Page",
       "fields": {
-        "heading": { "label": "Pages of your site", "hint": "Choose which pages the site has, what the menu calls them and in which order. Articles and presentations are off until you switch them on. Hiding a page never deletes it. Saves apply at once." },
+        "heading": { "label": "Pages of your site", "hint": "Choose which pages the site has, what the menu calls them and in which order. Articles and presentations are off until you switch them on. Hiding a page never deletes it. Changes apply when you save." },
         "label": { "label": "Menu name" },
         "defaultOff": { "label": "Off until you switch it on", "hint": "Not shown by default for this profession. Think about what you would publish there first." }
       }
@@ -226,6 +226,7 @@
       "experienceHeading": "Clinical experience",
       "credentialsEyebrow": "Registration",
       "credentialsHeading": "Licences & registrations",
+      "skillsEyebrow": "Competencies",
       "skillsHeading": "Clinical skills"
     },
     "projects": {

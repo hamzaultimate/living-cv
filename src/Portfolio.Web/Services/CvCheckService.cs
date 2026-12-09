@@ -13,8 +13,11 @@ public sealed record CvCheckFix(string Label, string Url, string? Text = null)
 
 public sealed record CvCheckRow(string Category, CvCheckStatus Status, string Message, IReadOnlyList<CvCheckFix> Fixes);
 
-public sealed record CvCheckResult(int Score, int PointsEarned, int PointsAvailable, IReadOnlyList<CvCheckRow> Rows)
+public sealed record CvCheckResult(int Score, int PointsEarned, int PointsAvailable, IReadOnlyList<CvCheckRow> Rows, bool CouldNotRead = false)
 {
+    /// <summary>The result when the content could not be read: no rows and no score, because a score of an empty CV would be wrong, not low.</summary>
+    public static CvCheckResult Unavailable { get; } = new(0, 0, 0, [], CouldNotRead: true);
+
     /// <summary>How many checks fail (a not-applicable check is not one of them).</summary>
     public int ToFix => Rows.Count(r => r.Status == CvCheckStatus.Fail);
 }
@@ -56,11 +59,13 @@ public sealed class CvCheckService
         var site = await _profile.GetAsync();
         var template = _templates.Resolve(site);
         var data = await _content.BuildCvDataAsync(site, template);
-        return Build(CvAtsRuleScorer.Score(data), template);
+        // A failed query returns an empty list, which would score as an empty CV. Say so instead of showing a low score.
+        if (_content.HadFallback) return CvCheckResult.Unavailable;
+        return Build(CvAtsRuleScorer.Score(data, CvSectionWords.From(template)), template);
     }
 
     /// <summary>
-    /// Rows for a report. A failing row links to the editors that fix it (only for a section the template has on); a not-applicable row
+    /// Rows for a report (build it with <see cref="CvSectionWords"/> to have the messages use the template's section names). A failing row links to the editors that fix it (only for a section the template has on); a not-applicable row
     /// ("Not on your CV") points to the Sections page, where the section can be switched back on; a passing row has no link.
     /// </summary>
     public static CvCheckResult Build(CvAtsRuleReport report, TemplateView template)

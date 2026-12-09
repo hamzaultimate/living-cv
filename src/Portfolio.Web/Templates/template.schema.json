@@ -265,6 +265,10 @@
             "skillsHeading": {
               "type": "string"
             },
+            "skillsEyebrow": {
+              "type": "string",
+              "description": "Optional. Credentials home: a small label above the skills heading. Default: none."
+            },
             "viewWork": {
               "type": "string",
               "description": "Optional. Gallery home button to the work grid; {work} is the work section's label. Default: View {work}."

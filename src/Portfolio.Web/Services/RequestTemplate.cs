@@ -31,6 +31,9 @@ public class RequestTemplate
 
     public virtual Task<TemplateView> GetAsync() => _view ??= LoadAsync();
 
+    /// <summary>Forgets the template resolved so far, so the next <see cref="GetAsync"/> reads the saved site again: for a request that has just changed it (an import).</summary>
+    public virtual void Reset() => _view = null;
+
     private async Task<TemplateView> LoadAsync()
     {
         var http = _http.HttpContext;

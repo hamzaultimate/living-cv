@@ -222,6 +222,28 @@ public class TransferEndToEndTests
     }
 
     [Fact]
+    public async Task TheConfirmPage_AfterAnImportThatSwitchedTheTemplate_SpeaksInTheTemplateNowInForce()
+    {
+        string exported;
+        using (var source = new AdminApp())
+        {
+            var owner = await SampleSiteAsync(source, "software");
+            exported = await TransferFlow.ExportTextAsync(owner);
+        }
+        using var app = new AdminApp();
+        var target = await ContentFlow.BlankSiteAsync(app, "healthcare");
+        var preview = await (await TransferFlow.PreviewAsync(target, exported, applyProfile: true)).Content.ReadAsStringAsync();
+        Assert.Contains("Save and restore your portfolio", preview); // the preview is still in the old template's words
+
+        var confirm = await (await TransferFlow.ConfirmAsync(target, TransferFlow.TokenOf(preview))).Content.ReadAsStringAsync();
+
+        Assert.Equal("software", (await ProfileFlow.ProfileAsync(app)).TemplateKey);
+        Assert.Contains("<h1 id=\"page-heading\">Backup and portability</h1>", confirm);
+        Assert.Contains("Back to Backup and portability", confirm);
+        Assert.DoesNotContain("Save and restore your portfolio", confirm);
+    }
+
+    [Fact]
     public async Task SettingsForSectionsTheTargetTemplateLacks_AreInert_NeverStored_NeverSwitchedOn()
     {
         string exported;
