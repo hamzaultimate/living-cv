@@ -861,8 +861,10 @@ Nothing overlapped or clipped at the page edges in any of them.
 long-name content, and the `/cv.pdf` route in a running browser were not looked at (the PDFs were rendered by the test, not downloaded from the app). The text-extraction order check
 (Task 6 of the plan) is included: the test-only package PdfPig 0.1.11 (Apache-2.0) was added to `tests/Portfolio.Web.Tests` with the owner's approval. `/og.png` was not changed to take the template's look.
 
-**Known gaps.** Owner text in scripts the bundled fonts lack (CJK, Arabic, Hebrew, Indic, Thai, emoji) prints as replacement boxes or blanks in `/cv.pdf` and `/og.png`, and ATS text
-extraction loses those characters too, with no signal to the owner. This is the deliberate price of `ThrowOnMissingTextGlyphs = false` (the alternative is HTTP 500 for the whole PDF).
+**Known gaps.** Owner text in scripts the bundled fonts lack prints as replacement boxes or blanks in `/cv.pdf` and `/og.png`, and some text readers lose those characters too. This is the
+deliberate price of `ThrowOnMissingTextGlyphs = false` (the alternative is HTTP 500 for the whole PDF). **Narrowed afterwards (see "Script fonts follow-up" below):** the owner is now told
+(`/admin/cv`, "Characters" row), and everyday simplified Chinese, kana and CJK punctuation are drawn by a bundled Noto subset. Still boxes: Arabic, Hebrew, Indic scripts, Thai, emoji, Hangul,
+traditional-only and rarer hanzi, and Japanese kanji outside GB2312 level 1.
 
 **Deviations from the spec.**
 - (a) QuestPDF auto-discovers fonts in the application folder, so there is no `FontManager` registration.
@@ -900,7 +902,8 @@ the tagline is two lines about 95 px above the bottom edge, and the decorations 
 data; each template's own accent on the cards (the previews use one accent per archetype; the contrast of every template and every offered accent is checked by a test, not by eye).
 
 **Known gaps.**
-- Scripts the bundled fonts lack (CJK, Arabic, Hebrew, Indic, Thai, emoji) print as boxes on the card (the Phase 6c gap, unchanged).
+- Scripts the bundled fonts lack print as boxes on the card (the Phase 6c gap). Narrowed afterwards: simplified Chinese and kana are drawn, and the CV check lists the fields that still
+  print boxes (see "Script fonts follow-up" below). Arabic, Hebrew, Indic, Thai, emoji and Hangul are unchanged.
 - A cold-start fallback image can be cached for up to an hour: if the first profile read fails or times out the card is drawn from configuration defaults, and when the profile later loads the
   provider's version does not move, so the cached entry stays valid. `/og.png` has never had the guard `/cv.pdf` uses (`SkipCacheIfFallback`); the card now also takes its look from those defaults.
   Existing behaviour, not caused by this phase; a follow-up should bump the version when a load replaces a fallback, or skip the cache while defaults are served.
@@ -915,6 +918,45 @@ data; each template's own accent on the cards (the previews use one accent per a
   `#60A5FA` to a lighter tint of its CV accent `#1D4ED8` (accepted in the spec).
 - (c) The plan's own preview test was kept and a second one added (decided with the owner): the first cannot fail, because the cache ignores the query string.
 
+#### Script fonts follow-up: a warning and a CJK fallback (branch `claude/script-font-warning`)
+
+Closes the Phase 6c / 6d "Known gaps" line about scripts the bundled fonts lack, as far as the size budget allows. No migration, CSP change, package or script.
+
+**What changed.**
+- **Warning.** `/admin/cv` has a ninth row, "Characters" (`CvScriptCheck`), that lists the stored fields whose text has characters none of the bundled fonts can draw: the profile basics, the hero
+  headline (it is the tagline on the share image) and, for each section that is on the CV, the fields the PDF prints, under the template's own section name (for example "Work: company"), each with
+  the characters (the first six) and a link to the editor that changes it. It is advisory: it never changes the score or the points, a failing row counts as one to fix, and with nothing to report
+  there is no row (a site with only drawable text keeps its eight rows). The check asks the fonts themselves (`PdfFonts.Undrawable`, through SkiaSharp), so it stays right if a font is added.
+- **Fallback font.** `Assets/Fonts/NotoSansCJK-Subset.otf` (about 850 KB), the "Noto Sans CJK SC" face of Noto Sans CJK 2.004 reduced by `tools/fonts/make-cjk-subset.py` to the 3,755 level-1 hanzi of
+  GB2312, kana, CJK punctuation and the full-width forms. Licence: SIL OFL 1.1, no Reserved Font Name (upstream `Sans/LICENSE`, shipped as `NotoSansCJK-OFL.txt` with the copyright line stored in the
+  font). `PdfFonts.Stack` (Inter, Cv Symbols, Noto CJK) is the family list for the PDF and the share image. The share image is drawn by QuestPDF too, not by SkiaSharp text drawing (SkiaSharp is
+  only used for upload processing and, now, the glyph check), so one list serves both.
+- **Budget.** The fonts folder grew from 864 KB to 1.7 MB; `PdfFontsTests` caps the total at 2 MB and requires a licence file for every font file. The full CJK face is 16 MB per weight, so only a subset fits.
+
+**Why this script.** A judgment, not a measurement (no data on who owns a site here): Chinese and Japanese are, I expect, the commonest non-Latin text owners would enter, and the subset fits the 2 MB budget.
+Arabic (244 KB), Hebrew (27 KB), Thai (38 KB) and Devanagari (229 KB) full faces would each fit too and were not added; any of them is a small follow-up, but right-to-left needs its own look first (below).
+
+**Limits, stated plainly.** Regular weight only (a bold name's Chinese characters are drawn in the regular face). The face is the Simplified Chinese one, so by construction a Japanese owner's kanji that are in GB2312 level 1 are drawn
+in its Chinese forms (not looked at with Japanese text).
+Not covered, so still boxes, and still flagged by the row: Hangul, traditional-only hanzi, rarer hanzi, Japanese kanji outside GB2312 level 1, Arabic, Hebrew, Indic scripts, Thai, emoji.
+Right-to-left layout in the PDF was not tested: no font for an RTL script is bundled, so only boxes were seen.
+
+**Found while checking.** The wording "ATS extraction loses those characters" was too strong. Text that prints as a box is dropped by PdfPig (the extractor the tests use) but recovered by Poppler's `pdftotext`
+from the same file, so the row says "some PDF text readers (an ATS may be one) cannot extract them". Covered CJK text is extracted by both.
+
+**Run.** .NET SDK 10.0.115 (Ubuntu package; `dot.net` was blocked by the session's proxy). `dotnet build Portfolio.slnx -c Release -p:TailwindRequired=true`: 0 warnings, 0 errors; `app.css` did not change.
+`dotnet test Portfolio.slnx -c Release`: 3123 tests, 3123 passed, 0 skipped, in 8 m 31 s (the whole suite, `ImageProcessorTests` included, on Linux). New tests: `CvScriptCheckTests` (fires for Arabic, Hebrew, Thai,
+emoji, Hangul and a rare hanzi; quiet for Latin, Greek, Cyrillic, drawable Chinese and kana, invisible characters, a section not on the CV, and every shipped template's sample content),
+`MixedScriptRenderTests` (glyph checking on: what the rule calls drawable renders, what it calls undrawable makes QuestPDF fail; PdfPig extracts the covered text), more `PdfFontsTests`, one `CvCheckPageTests` case.
+Guards shown to bite: with the CJK family removed from `PdfFonts.Stack`, 5 rendering tests fail; with `Undrawable` made to return nothing, 9 rule and page tests fail.
+
+**Looked at.** Opened and viewed: a share-image PNG with Chinese, kana and Latin (all drawn, Latin in Inter); a share-image PNG with Arabic, Hebrew, Thai, Hangul and emoji (boxes marked "NO GLYPH", the Latin tagline fine);
+page 1 of a mixed CV from QuestPDF's image path, and the same `.pdf` file rasterised by Poppler `pdftoppm` (same result: covered text drawn, the rest boxes, the "▸" marker intact); `pdffonts` on that PDF
+(Noto subset embedded); the real `/admin/cv` HTML with the app's `admin.css` in headless Chromium (the "Characters" row, its wording, the fix link; score unchanged at 10 of 100).
+
+**Not looked at.** The routes in a running app (the PDF and PNG came from the renderers and the page from the test host's HTML, on SQLite, not SQL Server); a bold Chinese name's weight; Japanese text; Traditional Chinese or
+Korean (only confirmed as boxes by the tests); right-to-left layout; a multi-page CV with CJK; the page on a narrow screen; any social platform's preview.
+
 ### Phase 6: CV output per template
 - Done in Phase 6a: `/cv` and `/cv.pdf` follow the template's section order, headings, status words and accent (see above).
 - Done in Phase 6c: the PDF font gap is closed (Inter and a small symbol font ship under `Assets/Fonts`; QuestPDF reads no system fonts, so
@@ -925,7 +967,7 @@ data; each template's own accent on the cards (the previews use one accent per a
   scores the CV the site shows right now. The original "stored on the profile" wording was dropped on purpose: content is written from five
   services plus import and template switching, and a template switch or a hidden section changes the score without any row changing, so a
   stored value would need a hook on every path. The offline tool is kept for maintainers and writes to `artifacts/` (git-ignored).
-  Nothing else is open in Phase 6: `/og.png` taking the template's look was done in Phase 6d.
+  Nothing else is open in Phase 6: `/og.png` taking the template's look was done in Phase 6d, and the script-font gap was narrowed in the follow-up above.
 
 #### Phase 6b: owner-only CV check (done, merged in #62)
 

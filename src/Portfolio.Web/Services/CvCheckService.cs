@@ -56,14 +56,15 @@ public sealed class CvCheckService
         var site = await _profile.GetAsync();
         var template = _templates.Resolve(site);
         var data = await _content.BuildCvDataAsync(site, template);
-        return Build(CvAtsRuleScorer.Score(data), template);
+        return Build(CvAtsRuleScorer.Score(data), template, CvScriptCheck.Find(data, site, template));
     }
 
     /// <summary>
     /// Rows for a report. A failing row links to the editors that fix it (only for a section the template has on); a not-applicable row
-    /// ("Not on your CV") points to the Sections page, where the section can be switched back on; a passing row has no link.
+    /// ("Not on your CV") points to the Sections page, where the section can be switched back on; a passing row has no link. When
+    /// <paramref name="unsupported"/> names fields with characters the PDF fonts cannot draw, a ninth, unscored "Characters" row lists them.
     /// </summary>
-    public static CvCheckResult Build(CvAtsRuleReport report, TemplateView template)
+    public static CvCheckResult Build(CvAtsRuleReport report, TemplateView template, IReadOnlyList<UnsupportedText>? unsupported = null)
     {
         var rows = report.Findings.Select(f =>
         {
@@ -76,6 +77,10 @@ public sealed class CvCheckService
             };
             return new CvCheckRow(f.Category, status, f.Message, fixes);
         }).ToList();
+
+        // Advisory, after the scored rules: it never changes the score or the points (the eight rules are about how the CV reads, this one is about
+        // what the PDF can draw), but a failing row counts as one to fix. It has no row at all when everything can be drawn.
+        if (unsupported is not null && CvScriptCheck.Row(unsupported) is { } characters) rows.Add(characters);
         return new CvCheckResult(report.Score, report.PointsEarned, report.PointsAvailable, rows);
     }
 
