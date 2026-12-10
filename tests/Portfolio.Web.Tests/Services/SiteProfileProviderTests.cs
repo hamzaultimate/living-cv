@@ -213,6 +213,7 @@ public class SiteProfileProviderTests
         Assert.Equal(defaults.Url, site.Url);
         provider.Invalidate();
         Assert.Equal("Alex Rivera", (await provider.GetAsync()).OwnerName);
+        Assert.False(provider.IsFallback(site), "with no database configured the defaults are the real profile and may be cached");
     }
 
     [Fact]
@@ -225,6 +226,16 @@ public class SiteProfileProviderTests
 
         Assert.Equal("Alex Rivera", site.OwnerName);
         Assert.Equal("Senior Engineer", site.JobTitle);
+        Assert.True(provider.IsFallback(site));
+    }
+
+    [Fact]
+    public async Task LoadedProfile_IsNotAFallback()
+    {
+        using var database = new TestDatabase();
+        var (provider, _) = Create(database);
+
+        Assert.False(provider.IsFallback(await provider.GetAsync()));
     }
 
     [Fact]
@@ -417,9 +428,11 @@ public class SiteProfileProviderTests
         var site = await provider.GetAsync().WaitAsync(TimeSpan.FromSeconds(3));
 
         Assert.Equal("Alex Rivera", site.OwnerName);
+        Assert.True(provider.IsFallback(site));
         gate.Set();
         var loaded = await Eventually(() => provider.GetAsync(), s => s.OwnerName == "From Database");
         Assert.Equal("From Database", loaded.OwnerName);
+        Assert.False(provider.IsFallback(loaded));
     }
 
     [Fact]
