@@ -1,7 +1,9 @@
 @model IndexModel
 @inject ISiteProfileProvider SiteProfile
+@inject RequestTemplate Template
 @{
     var site = await SiteProfile.GetAsync();
+    var heroCopy = (await Template.GetAsync()).Copy.Home;
 }
 <!-- HERO -->
 <section class="relative overflow-hidden border-b border-border/60">
@@ -22,13 +24,13 @@
             <div class="mt-8 flex flex-wrap gap-3">
                 @if (site.HasLinkedIn)
                 {
-                    <a href="@site.LinkedIn" target="_blank" rel="me noopener" class="btn btn-primary">LinkedIn</a>
+                    <a href="@site.LinkedIn" target="_blank" rel="me noopener" class="btn btn-primary">@Text(heroCopy.LinkedInText())</a>
                 }
                 @if (site.HasGitHub)
                 {
-                    <a href="@site.GitHub" target="_blank" rel="me noopener" class="btn btn-ghost">GitHub</a>
+                    <a href="@site.GitHub" target="_blank" rel="me noopener" class="btn btn-ghost">@Text(heroCopy.GitHubText())</a>
                 }
-                <a href="/cv" class="btn btn-ghost">Download CV</a>
+                <a href="/cv" class="btn btn-ghost">@Text(heroCopy.DownloadCvText())</a>
             </div>
         </div>
         @if (site.HasPhoto)

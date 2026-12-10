@@ -302,17 +302,21 @@ public class HomeCopy
     /// <summary>Optional wording of the gallery home page's link to the full work page; <c>{work}</c> is the work section's label. Empty uses "All {work} →".</summary>
     [OptionalCopy] public string AllWork { get; set; } = "";
 
-    /// <summary>Optional wording of the results hero's CV button. Empty uses "Download CV".</summary>
+    /// <summary>Optional wording of the hero's CV button (showcase, credentials, gallery and results). Empty uses "Download CV".</summary>
     [OptionalCopy] public string DownloadCv { get; set; } = "";
 
-    /// <summary>Optional wording of the results hero's LinkedIn button. Empty uses "LinkedIn".</summary>
+    /// <summary>Optional wording of the hero's LinkedIn button (showcase, credentials, gallery and results). Empty uses "LinkedIn".</summary>
     [OptionalCopy] public string LinkedIn { get; set; } = "";
+
+    /// <summary>Optional wording of the showcase hero's GitHub button (the only hero that has one). Empty uses "GitHub".</summary>
+    [OptionalCopy] public string GitHub { get; set; } = "";
 
     /// <summary>Optional heading of the results home page's strip of client names. Empty uses "Worked with".</summary>
     [OptionalCopy] public string ClientsHeading { get; set; } = "";
 
     public string DownloadCvText() => string.IsNullOrWhiteSpace(DownloadCv) ? "Download CV" : DownloadCv;
     public string LinkedInText() => string.IsNullOrWhiteSpace(LinkedIn) ? "LinkedIn" : LinkedIn;
+    public string GitHubText() => string.IsNullOrWhiteSpace(GitHub) ? "GitHub" : GitHub;
     public string ClientsHeadingText() => string.IsNullOrWhiteSpace(ClientsHeading) ? "Worked with" : ClientsHeading;
 
     public string ViewWorkFor(string work) => CopyText.Fill(ViewWork, "View {work}", work, null);
@@ -339,6 +343,8 @@ public static class CopyText
         ["copy.projects.watchVideo"] = [],
         ["copy.home.downloadCv"] = [],
         ["copy.home.linkedIn"] = [],
+        ["copy.home.gitHub"] = [],
+        ["copy.contact.downloadCv"] = [],
         ["copy.home.clientsHeading"] = [],
         ["copy.projects.filterAll"] = [],
     };
@@ -381,7 +387,7 @@ public class ProjectsCopy
     /// <summary>Optional label of a link to a video file on a gallery page, used when the video has no caption. Empty uses "Watch the video ↗".</summary>
     [OptionalCopy] public string WatchVideo { get; set; } = "";
 
-    /// <summary>Optional label of the "show everything" chip of the results work page's category filter. Empty uses "All".</summary>
+    /// <summary>Optional label of the "show everything" chip of the work page's category filter (every layout). Empty uses "All".</summary>
     [OptionalCopy] public string FilterAll { get; set; } = "";
 
     public string FilterAllText() => string.IsNullOrWhiteSpace(FilterAll) ? "All" : FilterAll;
@@ -455,6 +461,11 @@ public class ContactCopy
     public string Description { get; set; } = "";
     public string Heading { get; set; } = "";
     public string Lead { get; set; } = "";
+
+    /// <summary>Optional wording of the contact page's PDF download button. Empty uses "Download CV".</summary>
+    [OptionalCopy] public string DownloadCv { get; set; } = "";
+
+    public string DownloadCvText() => string.IsNullOrWhiteSpace(DownloadCv) ? "Download CV" : DownloadCv;
 }
 
 public class CvCopy

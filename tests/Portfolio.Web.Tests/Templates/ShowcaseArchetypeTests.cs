@@ -145,7 +145,7 @@ public class ShowcaseArchetypeTests
                 if (neutral.Contains(b) || string.IsNullOrEmpty(b)) continue;
                 Assert.True(a != b, $"copy.{group.Name}.{prop.Name} is identical to software's: {b}");
             }
-        Assert.DoesNotMatch(@"\.NET|GitHub|software|developer|clinical|patient|licen[cs]e", JsonSerializer.Serialize(template.Copy));
+        Assert.DoesNotMatch(@"\.NET|GitHub|software|developer|clinical|patient|licen[cs]e", Regex.Replace(JsonSerializer.Serialize(template.Copy), @"""\w+"":"""",?", "")); // an unset optional key (such as home.gitHub) is only a property name
         Assert.DoesNotMatch(@"(?i)tech stack|throughput|uptime|\brps\b|distributed|\.NET|case stud", JsonSerializer.Serialize(template.Editor));
     }
 
