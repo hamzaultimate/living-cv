@@ -122,4 +122,40 @@ public class AdminCssTests
         // style-src 'self' means a stylesheet is the only source of style; an @import of another origin would be refused, so none may be added.
         Assert.DoesNotMatch(@"@import\s+url\(\s*['""]?https?:", Css());
     }
+
+    private static double Luminance(string hex)
+    {
+        double Lin(int v) { var c = v / 255.0; return c <= 0.03928 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4); }
+        var n = Convert.ToInt32(hex.TrimStart('#'), 16);
+        return 0.2126 * Lin(n >> 16 & 255) + 0.7152 * Lin(n >> 8 & 255) + 0.0722 * Lin(n & 255);
+    }
+
+    private static double Ratio(string a, string b)
+    {
+        var (x, y) = (Luminance(a), Luminance(b));
+        return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
+    }
+
+    private static string Token(string block, string name) => Regex.Match(block, Regex.Escape(name) + @":\s*(#[0-9a-fA-F]{6})").Groups[1].Value;
+
+    [Fact]
+    public void TheFocusedSkipLink_IsReadable_InBothThemes()
+    {
+        var css = Css();
+        // The label colour must be set where it beats `.adm a { color: var(--adm-accent) }`, or it matches the background.
+        Assert.Matches(@"\.adm a\.adm-skip \{ color: var\(--adm-accent-text\); \}", css);
+        Assert.Matches(@"\.adm-skip \{[^}]*background: var\(--adm-accent\)", css);
+
+        var (light, dark) = Blocks(css);
+        Assert.True(Ratio(Token(light, "--adm-accent"), Token(light, "--adm-accent-text")) >= 4.5, "light skip link contrast");
+        Assert.True(Ratio(Token(dark, "--adm-accent"), Token(dark, "--adm-accent-text")) >= 4.5, "dark skip link contrast");
+    }
+
+    [Fact]
+    public void TheTableFoldsAt840px_SoItNeverOverflowsTheCard_AndShowsColumnLabels()
+    {
+        var css = Css();
+        Assert.Matches(@"@media \(max-width: 52\.5rem\) \{\s*\.adm-table thead \{ position: absolute", css);
+        Assert.Contains(".adm-table td[data-label]::before { content: attr(data-label)", css);
+    }
 }
