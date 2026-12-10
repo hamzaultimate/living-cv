@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.DependencyInjection;
 using Portfolio.Web.Configuration;
 using Portfolio.Web.Services;
 using Portfolio.Web.Tests.Support;
@@ -15,6 +16,10 @@ public class CvCheckPageTests
 
     private static string Row(string html, string category) =>
         Regex.Match(html, $@"<tr data-check=""{category}"".*?</tr>", RegexOptions.Singleline).Value;
+
+    /// <summary>How many checks the score card says are left to fix ("Every applicable check passes." is zero).</summary>
+    private static int ToFix(string html) =>
+        Regex.Match(html, @"(\d+) checks? to fix") is { Success: true } m ? int.Parse(m.Groups[1].Value) : 0;
 
     [Fact]
     public async Task AnonymousVisitors_AreSentToTheLoginPage()
@@ -40,6 +45,32 @@ public class CvCheckPageTests
         Assert.Matches(@"<strong data-cv-score>\d+</strong>", html);
         foreach (var category in new[] { "Contact", "Summary", "Experience", "Impact", "Length", "Skills", "Dates", "Bonus" })
             Assert.NotEmpty(Row(html, category));
+    }
+
+    [Fact]
+    public async Task TheCharactersRow_AppearsOnlyWhenTheStoredTextHasCharactersThePdfFontsCannotDraw_WithAFixLink()
+    {
+        using var app = new AdminApp();
+        var owner = await ContentFlow.BlankSiteAsync(app);
+        var quiet = await owner.GetStringAsync(Path);
+        Assert.Empty(Row(quiet, CvScriptCheck.Category)); // Latin text: no ninth row
+        var toFixBefore = ToFix(quiet);
+
+        using (var db = app.CreateDbContext())
+        {
+            db.SiteProfiles.Single().OwnerName = "محمد Ali";
+            await db.SaveChangesAsync();
+        }
+        app.Services.GetRequiredService<ISiteProfileProvider>().Invalidate();
+
+        var html = await owner.GetStringAsync(Path);
+
+        var row = Row(html, CvScriptCheck.Category);
+        Assert.NotEmpty(row);
+        Assert.Contains("Fix", row);
+        Assert.Contains("Full name (", row);
+        Assert.Contains("href=\"/admin/profile\">Edit profile basics</a>", row);
+        Assert.Equal(toFixBefore + 1, ToFix(html));
     }
 
     [Fact]
