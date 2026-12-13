@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using System.Net;
 using Portfolio.Web.Tests.Support;
 using Xunit;
@@ -161,6 +162,8 @@ public class TemplateRenderingTests
         _ = app.Services;
         using (var db = app.CreateDbContext())
         {
+            // Start-up on SQL Server (where the migrations run) already created the profile row; on SQLite it never got that far. Start from none.
+            await db.SiteProfiles.ExecuteDeleteAsync();
             var profile = new Portfolio.Data.Entities.SiteProfile { OwnerName = "Alex Rivera", BrandName = "Alex", TemplateKey = "does-not-exist", Url = "https://owner.example" };
             db.SiteProfiles.Add(profile);
             await db.SaveChangesAsync();

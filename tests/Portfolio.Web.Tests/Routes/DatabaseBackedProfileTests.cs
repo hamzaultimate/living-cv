@@ -1,13 +1,13 @@
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Portfolio.Data;
 using Portfolio.Data.Entities;
+using Portfolio.Web.Tests.Support;
 using Xunit;
 
 namespace Portfolio.Web.Tests.Routes;
@@ -18,17 +18,19 @@ public class DatabaseBackedProfileTests : IClassFixture<DatabaseBackedProfileTes
 {
     public class DatabaseFactory : WebApplicationFactory<Program>
     {
-        private readonly SqliteConnection _connection = new("DataSource=:memory:");
+        private readonly TestDb _db = new();
 
         public DatabaseFactory()
         {
-            _connection.Open();
+            _db.CreateSchema();
         }
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.ConfigureAppConfiguration((_, config) =>
-                config.AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:Default"] = "sqlite-test" }));
+                // The setup key tells start-up that the onboarding wizard owns the demo content, so a start that migrates (SQL Server) seeds nothing,
+                // exactly as the SQLite start, whose migrations cannot run, never did. The page then shows only the profile row.
+                config.AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:Default"] = "sqlite-test", ["Setup:Key"] = "test-setup-key-0123456789" }));
             builder.ConfigureServices(services =>
             {
                 // Swap the SQL Server context registration for the shared in-memory SQLite database.
@@ -38,23 +40,20 @@ public class DatabaseBackedProfileTests : IClassFixture<DatabaseBackedProfileTes
                 foreach (var d in services.Where(d => d.ServiceType.IsGenericType
                              && d.ServiceType.GetGenericArguments().Contains(typeof(PortfolioDbContext))).ToList())
                     services.Remove(d);
-                services.AddDbContext<PortfolioDbContext>(o => o.UseSqlite(_connection));
-
-                using var db = new PortfolioDbContext(new DbContextOptionsBuilder<PortfolioDbContext>().UseSqlite(_connection).Options);
-                db.Database.EnsureCreated();
+                services.AddDbContext<PortfolioDbContext>(o => _db.Configure(o));
             });
         }
 
         public int ProfileRows()
         {
-            using var db = new PortfolioDbContext(new DbContextOptionsBuilder<PortfolioDbContext>().UseSqlite(_connection).Options);
+            using var db = _db.CreateContext();
             return db.SiteProfiles.Count();
         }
 
         protected override void Dispose(bool disposing)
         {
             base.Dispose(disposing);
-            if (disposing) _connection.Dispose();
+            if (disposing) _db.Dispose();
         }
     }
 

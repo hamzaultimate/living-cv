@@ -1,30 +1,29 @@
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Portfolio.Data;
 
 namespace Portfolio.Web.Tests.Support;
 
-/// <summary>An in-memory SQLite database with the full model created, shared by every context it hands out.</summary>
+/// <summary>
+/// A database with the full model created, shared by every context it hands out: in-memory SQLite by default, a throwaway SQL Server
+/// database built from the real migrations when <c>TEST_DB=sqlserver</c> (see <see cref="TestDbProvider"/>).
+/// </summary>
 public sealed class TestDatabase : IDisposable
 {
-    private readonly SqliteConnection _connection = new("DataSource=:memory:");
+    private readonly TestDb _db = new();
 
     public TestDatabase(bool createSchema = true)
     {
-        _connection.Open();
-        if (createSchema)
-        {
-            using var db = CreateContext();
-            db.Database.EnsureCreated();
-        }
+        if (createSchema) _db.CreateSchema();
     }
 
-    public SqliteConnection Connection => _connection;
+    public bool IsSqlServer => _db.IsSqlServer;
 
-    public DbContextOptions<PortfolioDbContext> Options =>
-        new DbContextOptionsBuilder<PortfolioDbContext>().UseSqlite(_connection).Options;
+    /// <summary>Points <paramref name="options"/> at this database (for tests that add their own interceptors).</summary>
+    public DbContextOptionsBuilder Configure(DbContextOptionsBuilder options) => _db.Configure(options);
 
-    public PortfolioDbContext CreateContext() => new(Options);
+    public DbContextOptions<PortfolioDbContext> Options => _db.Options;
 
-    public void Dispose() => _connection.Dispose();
+    public PortfolioDbContext CreateContext() => _db.CreateContext();
+
+    public void Dispose() => _db.Dispose();
 }

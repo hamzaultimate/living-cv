@@ -637,6 +637,8 @@ public class OnboardingFlowTests
         _ = app.Services;
         using (var seed = app.CreateDbContext())
         {
+            // Start-up on SQL Server (where the migrations run) already created the profile row; on SQLite it never got that far. Start from none.
+            await seed.SiteProfiles.ExecuteDeleteAsync();
             seed.SiteProfiles.Add(new SiteProfile());
             await seed.SaveChangesAsync();
         }

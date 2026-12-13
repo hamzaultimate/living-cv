@@ -42,6 +42,46 @@ jobs:
       - name: Test
         run: dotnet test Portfolio.slnx -c Release --no-build
 
+  tests-sqlserver:
+    name: Tests on SQL Server 2022
+    # The same suite as the Build job, with TEST_DB=sqlserver: each test database is created from the real migrations on
+    # the service container and dropped afterwards (see tests/Portfolio.Web.Tests/Support/TestDb.cs). The default job stays on SQLite.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: "Ci-Passw0rd!x9"
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P 'Ci-Passw0rd!x9' -Q 'SELECT 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+          --health-start-period 20s
+    env:
+      TEST_DB: sqlserver
+      TEST_DB_CONNECTION: "Server=127.0.0.1,1433;User Id=sa;Password=Ci-Passw0rd!x9;TrustServerCertificate=True;Encrypt=True"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore Portfolio.slnx
+
+      - name: Build
+        run: dotnet build Portfolio.slnx -c Release --no-restore -p:TailwindRequired=true
+
+      - name: Test (SQL Server)
+        run: dotnet test Portfolio.slnx -c Release --no-build
+
   sqlserver:
     name: SQL Server smoke (migrations + seed)
     # The unit and integration tests run on SQLite. This job applies the real migrations to SQL Server, lets the app

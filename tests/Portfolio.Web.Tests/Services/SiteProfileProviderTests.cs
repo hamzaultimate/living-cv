@@ -340,10 +340,7 @@ public class SiteProfileProviderTests
     {
         using var database = new TestDatabase();
         var services = new ServiceCollection();
-        services.AddScoped(_ => new PortfolioDbContext(new DbContextOptionsBuilder<PortfolioDbContext>()
-            .UseSqlite(database.Connection)
-            .AddInterceptors(new InsertFirstInterceptor(database))
-            .Options));
+        services.AddScoped(_ => WithInterceptor(database, new InsertFirstInterceptor(database)));
         var provider = CreateCustom(services);
 
         var site = await provider.GetAsync();
@@ -356,10 +353,7 @@ public class SiteProfileProviderTests
     {
         using var database = new TestDatabase();
         var services = new ServiceCollection();
-        services.AddScoped(_ => new PortfolioDbContext(new DbContextOptionsBuilder<PortfolioDbContext>()
-            .UseSqlite(database.Connection)
-            .AddInterceptors(new FailingSaveInterceptor())
-            .Options));
+        services.AddScoped(_ => WithInterceptor(database, new FailingSaveInterceptor()));
         var provider = CreateCustom(services);
 
         var site = await provider.GetAsync();
@@ -455,6 +449,13 @@ public class SiteProfileProviderTests
 
         // The abandoned load must not have repopulated the cache with the old profile.
         Assert.Equal("Renamed", (await provider.GetAsync()).OwnerName);
+    }
+
+    private static PortfolioDbContext WithInterceptor(TestDatabase database, IInterceptor interceptor)
+    {
+        var builder = new DbContextOptionsBuilder<PortfolioDbContext>();
+        database.Configure(builder);
+        return new PortfolioDbContext(builder.AddInterceptors(interceptor).Options);
     }
 
     private sealed class InsertFirstInterceptor(TestDatabase database) : SaveChangesInterceptor

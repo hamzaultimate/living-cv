@@ -100,6 +100,8 @@ public class OnboardingRestartTests
         _ = app.Services;
         using (var db = app.CreateDbContext())
         {
+            // Start-up on SQL Server (where the migrations run) already created the profile row; on SQLite it never got that far. Start from none.
+            await db.SiteProfiles.ExecuteDeleteAsync();
             // What the migration leaves: completed, no outcome.
             db.SiteProfiles.Add(new SiteProfile { OnboardingCompletedAt = DateTimeOffset.UtcNow, OnboardingOutcome = null });
             await db.SaveChangesAsync();
@@ -117,6 +119,8 @@ public class OnboardingRestartTests
         _ = app.Services;
         using (var db = app.CreateDbContext())
         {
+            // Start-up on SQL Server (where the migrations run) already created the profile row; on SQLite it never got that far. Start from none.
+            await db.SiteProfiles.ExecuteDeleteAsync();
             db.SiteProfiles.Add(new SiteProfile { OnboardingCompletedAt = DateTimeOffset.UtcNow }); // existed before the wizard
             await db.SaveChangesAsync();
         }

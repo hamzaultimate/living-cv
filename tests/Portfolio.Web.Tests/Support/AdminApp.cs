@@ -4,7 +4,6 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -76,8 +75,8 @@ public sealed class AdminApp : WebApplicationFactory<Program>
     public const string UserName = "owner";
     public const string Password = "correct horse battery staple";
 
-    private SqliteConnection _connection = new("DataSource=:memory:");
-    private bool _ownsConnection = true;
+    private TestDb _db = new();
+    private bool _ownsDatabase = true;
     private bool _migrationsApplied;
     private readonly string? _setupKey;
 
@@ -113,9 +112,9 @@ public sealed class AdminApp : WebApplicationFactory<Program>
         var app = new AdminApp(setupKey, extraConfig) { _migrationsApplied = true };
         if (restartOf is not null)
         {
-            app._connection.Dispose();
-            app._connection = restartOf._connection;
-            app._ownsConnection = false;
+            app._db.Dispose();
+            app._db = restartOf._db;
+            app._ownsDatabase = false;
         }
         return app;
     }
@@ -124,7 +123,6 @@ public sealed class AdminApp : WebApplicationFactory<Program>
     {
         _setupKey = setupKey;
         _extraConfig = extraConfig;
-        _connection.Open();
     }
 
     private readonly IReadOnlyDictionary<string, string?>? _extraConfig;
@@ -160,9 +158,9 @@ public sealed class AdminApp : WebApplicationFactory<Program>
                 services.Remove(d);
             services.AddDbContext<PortfolioDbContext>(o =>
             {
-                o.UseSqlite(_connection).AddInterceptors(new OrderedSaveHook(this));
+                _db.Configure(o).AddInterceptors(new OrderedSaveHook(this));
                 // The migrations are written for SQL Server, so the SQLite model always differs from their snapshot; real start-up must get past that check.
-                if (_migrationsApplied) o.ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
+                if (_migrationsApplied && !_db.IsSqlServer) o.ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
             });
             if (_templatesDir is not null)
             {
@@ -173,9 +171,10 @@ public sealed class AdminApp : WebApplicationFactory<Program>
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
 
-            using var db = new PortfolioDbContext(new DbContextOptionsBuilder<PortfolioDbContext>().UseSqlite(_connection).Options);
-            db.Database.EnsureCreated();
-            if (_migrationsApplied)
+            // On SQL Server the schema always comes from the real migrations, so the model-versus-snapshot check at start-up is the real one.
+            _db.CreateSchema();
+            using var db = _db.CreateContext();
+            if (_migrationsApplied && !_db.IsSqlServer)
             {
                 // The schema exists, so tell the migrator every migration is applied: Program's MigrateAsync then does nothing (the migrations
                 // are written for SQL Server) and goes on to seed, which is the step these tests are about.
@@ -189,7 +188,7 @@ public sealed class AdminApp : WebApplicationFactory<Program>
     }
 
     public PortfolioDbContext CreateDbContext() =>
-        new(new DbContextOptionsBuilder<PortfolioDbContext>().UseSqlite(_connection).Options);
+        _db.CreateContext();
 
     /// <summary>A cookie-keeping client that does not follow redirects, so tests can assert them.</summary>
     public HttpClient NewClient() => CreateClient(new WebApplicationFactoryClientOptions
@@ -265,7 +264,7 @@ public sealed class AdminApp : WebApplicationFactory<Program>
     {
         base.Dispose(disposing);
         if (!disposing) return;
-        if (_ownsConnection) _connection.Dispose();
+        if (_ownsDatabase) _db.Dispose();
         try { Directory.Delete(UploadsPath, recursive: true); } catch (IOException) { }
     }
 }

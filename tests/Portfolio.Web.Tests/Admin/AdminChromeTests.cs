@@ -1,4 +1,3 @@
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Portfolio.Data;
@@ -11,8 +10,7 @@ namespace Portfolio.Web.Tests.Admin;
 public class AdminChromeTests
 {
     /// <summary>A database with no tables: every count query throws, as it would while the database is struggling.</summary>
-    private static PortfolioDbContext BrokenDb() =>
-        new(new DbContextOptionsBuilder<PortfolioDbContext>().UseSqlite(new SqliteConnection("DataSource=:memory:")).Options);
+    private static TestDatabase BrokenDatabase() => new(createSchema: false);
 
     private sealed class UnreadableTemplate : RequestTemplate
     {
@@ -38,7 +36,8 @@ public class AdminChromeTests
     [Fact]
     public async Task Counts_AreNull_WhenTheyCannotBeRead_AndAskedOnlyOnce()
     {
-        using var db = BrokenDb();
+        using var broken = BrokenDatabase();
+        using var db = broken.CreateContext();
         var counts = new AdminContentCounts(db, NullLogger<AdminContentCounts>.Instance);
 
         var first = counts.GetAsync();
@@ -51,7 +50,8 @@ public class AdminChromeTests
     [Fact]
     public async Task TheMenu_StillBuilds_WhenTheTemplateAndTheCountsCannotBeRead()
     {
-        using var db = BrokenDb();
+        using var broken = BrokenDatabase();
+        using var db = broken.CreateContext();
         var chrome = new AdminChrome(new AdminMenu(), new UnreadableTemplate(), new AdminContentCounts(db, NullLogger<AdminContentCounts>.Instance), NullLogger<AdminChrome>.Instance);
 
         var menu = await chrome.MenuAsync("/admin/photo", CancellationToken.None);
