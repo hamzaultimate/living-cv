@@ -10,6 +10,9 @@
     ViewData["Description"] = TemplateSeo.ApplyDescription((await Template.GetAsync()).Definition.Seo.AboutDescription, site);
     var absBase = await SeoHelpers.AbsoluteBaseAsync(HttpContext);
     var breadcrumbLd = SeoHelpers.BreadcrumbJsonLd(absBase, ("Home", "/"), ("About", "/about"));
+    var aboutCopy = (await Template.GetAsync()).Copy.About;
+    var hasAboutText = site.About.Paragraphs.Count > 0 || site.About.ValueProps.Count > 0 || site.HasPhoto
+        || !string.IsNullOrWhiteSpace(site.About.CurrentlyNote) || site.About.Focus.Count > 0;
 
     // Keep the icon set aligned with the configured value-prop cards by position.
     var propIcons = new[]
@@ -60,6 +63,10 @@
             @foreach (var para in site.About.Paragraphs)
             {
                 <p>@para</p>
+            }
+            @if (!hasAboutText && !string.IsNullOrWhiteSpace(aboutCopy.Empty))
+            {
+                <p class="text-muted" data-about-empty>@aboutCopy.Empty</p>
             }
         </div>
 

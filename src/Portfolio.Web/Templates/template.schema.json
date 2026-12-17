@@ -211,6 +211,17 @@
             }
           }
         },
+        "about": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "empty": {
+              "type": "string",
+              "description": "Shown on /about while the owner has written no About text."
+            }
+          }
+        },
         "home": {
           "type": "object",
           "additionalProperties": false,
