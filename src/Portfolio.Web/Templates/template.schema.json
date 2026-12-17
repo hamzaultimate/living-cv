@@ -286,11 +286,15 @@
             },
             "downloadCv": {
               "type": "string",
-              "description": "Optional. Results hero button to the CV page. Default: Download CV."
+              "description": "Optional. Hero button to the CV page (every layout). Default: Download CV."
             },
             "linkedIn": {
               "type": "string",
-              "description": "Optional. Results hero button to the LinkedIn profile. Default: LinkedIn."
+              "description": "Optional. Hero button to the LinkedIn profile (every layout). Default: LinkedIn."
+            },
+            "gitHub": {
+              "type": "string",
+              "description": "Optional. Showcase hero button to the GitHub profile. Default: GitHub."
             },
             "clientsHeading": {
               "type": "string",
@@ -394,7 +398,7 @@
             },
             "filterAll": {
               "type": "string",
-              "description": "Optional. Label of the show-everything chip of the results work page's category filter. Default: All."
+              "description": "Optional. Label of the show-everything chip of the work page's category filter (every layout). Default: All."
             }
           }
         },
@@ -603,6 +607,10 @@
             },
             "lead": {
               "type": "string"
+            },
+            "downloadCv": {
+              "type": "string",
+              "description": "Optional. Contact page button that downloads the CV as a PDF. Default: Download CV."
             }
           }
         },

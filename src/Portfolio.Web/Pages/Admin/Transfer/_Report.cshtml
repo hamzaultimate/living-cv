@@ -61,10 +61,10 @@
             @foreach (var row in table.Rows)
             {
                 <tr>
-                    <td>@row.Position</td>
+                    <td data-label="No.">@row.Position</td>
                     <th scope="row">@row.Name</th>
-                    <td><strong class="@Css(row.Status)">@Label(row.Status, Model.Done)</strong></td>
-                    <td>
+                    <td data-label="Result"><strong class="@Css(row.Status)">@Label(row.Status, Model.Done)</strong></td>
+                    <td data-label="Details">
                         @if (row.Reasons.Count + row.Warnings.Count + row.ChangedFields.Count == 0) { <span class="adm-muted">@(row.Status == RowStatus.Create ? "New entry" : "No differences")</span> }
                         else
                         {

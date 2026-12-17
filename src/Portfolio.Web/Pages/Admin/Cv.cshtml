@@ -29,9 +29,9 @@
             {
                 <tr data-check="@row.Category">
                     <th scope="row">@row.Category</th>
-                    <td>@CvCheckModel.Word(row.Status)</td>
-                    <td>@row.Message</td>
-                    <td>
+                    <td data-label="Result">@CvCheckModel.Word(row.Status)</td>
+                    <td data-label="What we found">@row.Message</td>
+                    <td data-label="Where to fix it">
                         @foreach (var fix in row.Fixes)
                         {
                             <a href="@fix.Url">@fix.LinkText</a><text> </text>

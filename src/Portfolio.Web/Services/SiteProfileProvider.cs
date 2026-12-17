@@ -22,6 +22,10 @@ public interface ISiteProfileProvider
 
     /// <summary>Changes every time the profile is invalidated or primed. Cached output keyed on it cannot outlive a save.</summary>
     int Version { get; }
+
+    /// <summary>True when <paramref name="profile"/> is the configured defaults served because the database did not answer
+    /// (not merely because no database is configured). Output built from it must not be cached.</summary>
+    bool IsFallback(SiteOptions profile) => false;
 }
 
 /// <summary>
@@ -98,6 +102,8 @@ public class SiteProfileProvider : ISiteProfileProvider
     }
 
     public int Version => Volatile.Read(ref _version);
+
+    public bool IsFallback(SiteOptions profile) => DatabaseConfigured && ReferenceEquals(profile, _defaults.Value);
 
     /// <summary>Makes the saved profile the current one (and the stale copy). A load already in flight is abandoned.</summary>
     public void Prime(SiteOptions saved)

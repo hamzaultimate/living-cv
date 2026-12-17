@@ -39,13 +39,13 @@ public static class OgImage
                     layers.PrimaryLayer().PaddingHorizontal(80).PaddingVertical(70).Column(col =>
                     {
                         if (!string.IsNullOrWhiteSpace(domainLabel))
-                            col.Item().Text(domainLabel).FontFamily(PdfFonts.Body).FontSize(20).FontColor(accent).ClampLines(1);
-                        col.Item().PaddingTop(style.NameTop).Text(name).FontFamily(PdfFonts.Body).FontSize(style.NameSize).Bold().FontColor(style.Ink).ClampLines(2);
+                            col.Item().Text(domainLabel).FontFamily(PdfFonts.Stack).FontSize(20).FontColor(accent).ClampLines(1);
+                        col.Item().PaddingTop(style.NameTop).Text(name).FontFamily(PdfFonts.Stack).FontSize(style.NameSize).Bold().FontColor(style.Ink).ClampLines(2);
                         if (style.Decoration == OgDecoration.UnderRule)
                             col.Item().PaddingTop(18).Width(96).LineHorizontal(5).LineColor(accent);
-                        col.Item().PaddingTop(14).Text(title).FontFamily(PdfFonts.Body).FontSize(30).FontColor(style.Muted).ClampLines(1);
+                        col.Item().PaddingTop(14).Text(title).FontFamily(PdfFonts.Stack).FontSize(30).FontColor(style.Muted).ClampLines(1);
                         if (!string.IsNullOrWhiteSpace(tagline))
-                            col.Item().PaddingTop(40).Text(tagline).FontFamily(PdfFonts.Body).FontSize(style.TaglineSize).FontColor(accent).ClampLines(2);
+                            col.Item().PaddingTop(40).Text(tagline).FontFamily(PdfFonts.Stack).FontSize(style.TaglineSize).FontColor(accent).ClampLines(2);
                     });
                 });
             });

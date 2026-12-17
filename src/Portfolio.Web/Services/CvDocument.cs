@@ -64,7 +64,7 @@ public class CvDocument : IDocument
         {
             page.Size(PageSizes.A4);
             page.Margin(1.4f, Unit.Centimetre);
-            page.DefaultTextStyle(x => x.FontSize(St.Size(10)).FontColor(Ink).FontFamily(PdfFonts.Body, PdfFonts.Symbols));
+            page.DefaultTextStyle(x => x.FontSize(St.Size(10)).FontColor(Ink).FontFamily(PdfFonts.Stack));
 
             page.Header().Element(Header);
             page.Content().Element(Body);
