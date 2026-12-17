@@ -247,7 +247,8 @@
       "screenshotsHeading": "Images",
       "imageAlt": "{title} image",
       "galleryLabel": "Images",
-      "openImageLabel": "Open image"
+      "openImageLabel": "Open image",
+      "filterAll": "All areas"
     },
     "experience": {
       "title": "Experience",

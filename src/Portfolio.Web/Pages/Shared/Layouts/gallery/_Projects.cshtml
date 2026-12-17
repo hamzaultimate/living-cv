@@ -30,7 +30,7 @@
         @if (categories.Count > 1)
         {
             <div class="mt-10 flex flex-wrap gap-2" data-project-filter role="group" aria-label="@copy.FilterLabel">
-                <button type="button" class="filter-chip is-active max-w-full break-words" data-filter="all" aria-pressed="true">All</button>
+                <button type="button" class="filter-chip is-active max-w-full break-words" data-filter="all" aria-pressed="true">@Text(copy.FilterAllText())</button>
                 @foreach (var c in categories)
                 {
                     <button type="button" class="filter-chip max-w-full break-words" data-filter="@c" aria-pressed="false">@c</button>

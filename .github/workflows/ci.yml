@@ -41,3 +41,65 @@ jobs:
 
       - name: Test
         run: dotnet test Portfolio.slnx -c Release --no-build
+
+  sqlserver:
+    name: SQL Server smoke (migrations + seed)
+    # The unit and integration tests run on SQLite. This job applies the real migrations to SQL Server, lets the app
+    # seed it, and requests the pages that read and write the database, so SQL the tests only read gets executed.
+    runs-on: ubuntu-latest
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: "Ci-Passw0rd!x9"
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P 'Ci-Passw0rd!x9' -Q 'SELECT 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+          --health-start-period 20s
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build src/Portfolio.Web/Portfolio.Web.csproj -c Release
+
+      - name: Start the app against SQL Server
+        env:
+          ASPNETCORE_ENVIRONMENT: Production
+          ASPNETCORE_URLS: http://127.0.0.1:5080
+          ConnectionStrings__Default: "Server=127.0.0.1,1433;Database=portfolio_ci;User Id=sa;Password=Ci-Passw0rd!x9;TrustServerCertificate=True;Encrypt=True"
+        run: |
+          nohup dotnet src/Portfolio.Web/bin/Release/net10.0/Portfolio.Web.dll > app.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:5080/health >/dev/null 2>&1 && exit 0
+            sleep 2
+          done
+          cat app.log; exit 1
+
+      - name: Migrations applied and seed ran
+        run: |
+          grep -q "Database migrated and seeded." app.log || { cat app.log; echo "migrate/seed did not finish"; exit 1; }
+          if grep -q "migrate/seed failed" app.log; then cat app.log; exit 1; fi
+
+      - name: Database-backed pages answer
+        run: |
+          curl -fsS http://127.0.0.1:5080/health/db | tee /dev/stderr | grep -q Healthy
+          # Only routes that exist on every fresh install, whichever template or first-run state the seed leaves.
+          for path in / /cv.pdf /og.png /sitemap.xml /robots.txt; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:5080$path")
+            echo "$path -> $code"
+            case "$code" in 200|302) ;; *) cat app.log; exit 1;; esac
+          done
+
+      - name: App log
+        if: always()
+        run: cat app.log

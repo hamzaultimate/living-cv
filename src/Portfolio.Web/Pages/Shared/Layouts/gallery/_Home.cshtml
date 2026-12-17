@@ -26,10 +26,10 @@
                 {
                     <a href="#work" class="btn btn-primary">@Text(copy.ViewWorkFor(work.Label))</a>
                 }
-                <a href="/cv" class="btn btn-ghost">Download CV</a>
+                <a href="/cv" class="btn btn-ghost">@Text(copy.DownloadCvText())</a>
                 @if (site.HasLinkedIn)
                 {
-                    <a href="@site.LinkedIn" target="_blank" rel="me noopener" class="btn btn-ghost">LinkedIn</a>
+                    <a href="@site.LinkedIn" target="_blank" rel="me noopener" class="btn btn-ghost">@Text(copy.LinkedInText())</a>
                 }
             </div>
         </div>
