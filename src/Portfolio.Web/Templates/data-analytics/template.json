@@ -278,6 +278,9 @@
     "file": "starter.json"
   },
   "copy": {
+    "about": {
+      "empty": "The about notes are not published yet. The projects speak for now."
+    },
     "layout": {
       "footerNote": "Data, analysis and insight."
     },

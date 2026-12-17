@@ -276,6 +276,9 @@
     "aboutDescription": "About {name}, {title}: how products and projects get from problem to measured outcome."
   },
   "copy": {
+    "about": {
+      "empty": "The about page is a work in progress. Browse the initiatives meanwhile."
+    },
     "layout": {
       "footerNote": "Product and project delivery."
     },

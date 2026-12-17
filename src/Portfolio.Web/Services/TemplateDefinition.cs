@@ -264,6 +264,7 @@ public sealed class OptionalCopyAttribute : Attribute;
 public class TemplateCopy
 {
     public LayoutCopy Layout { get; set; } = new();
+    public AboutCopy About { get; set; } = new();
     public HomeCopy Home { get; set; } = new();
     public ProjectsCopy Projects { get; set; } = new();
     public ExperienceCopy Experience { get; set; } = new();
@@ -279,6 +280,12 @@ public class LayoutCopy
 {
     /// <summary>Small print in the footer; empty hides it.</summary>
     [OptionalCopy] public string FooterNote { get; set; } = "";
+}
+
+public class AboutCopy
+{
+    /// <summary>Shown on /about while the About text, cards and notes are all empty; empty shows nothing.</summary>
+    [OptionalCopy] public string Empty { get; set; } = "";
 }
 
 public class HomeCopy

@@ -145,6 +145,9 @@
   },
   "starter": { "file": "starter.json" },
   "copy": {
+    "about": {
+      "empty": "The story behind this studio has not been told yet."
+    },
     "layout": { "footerNote": "Product and visual design portfolio." },
     "home": {
       "workEyebrow": "Selected work",
