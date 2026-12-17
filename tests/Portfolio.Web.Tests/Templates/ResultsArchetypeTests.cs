@@ -999,6 +999,6 @@ public class ResultsArchetypeTests
                 if (neutral.Contains(b) || string.IsNullOrEmpty(b)) continue;
                 Assert.True(a != b, $"copy.{group.Name}.{prop.Name} is identical to software's: {b}");
             }
-        Assert.DoesNotMatch(@"\.NET|GitHub|software|developer|clinical|patient|licen[cs]e", System.Text.Json.JsonSerializer.Serialize(template.Copy));
+        Assert.DoesNotMatch(@"\.NET|GitHub|software|developer|clinical|patient|licen[cs]e", Regex.Replace(System.Text.Json.JsonSerializer.Serialize(template.Copy), @"""\w+"":"""",?", "")); // an unset optional key (such as home.gitHub) is only a property name
     }
 }

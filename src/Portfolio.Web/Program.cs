@@ -220,9 +220,13 @@ app.MapGet("/cv.pdf", async (HttpContext ctx, PortfolioContentService repo, ISit
 
 // Generate the Open Graph image from the current site identity, in the look of the saved template's layout archetype.
 // Always the saved template, never an owner preview, because this response is cached for everyone.
-app.MapGet("/og.png", async (ISiteProfileProvider profile, TemplateResolver templates) =>
+app.MapGet("/og.png", async (HttpContext ctx, ISiteProfileProvider profile, TemplateResolver templates) =>
 {
     var s = await profile.GetAsync();
+    // A card drawn from the config defaults (the first profile read failed or timed out) must not be cached for the hour:
+    // the profile version does not move when the real profile loads, so the entry would stay valid.
+    if (profile.IsFallback(s) && ctx.Features.Get<IOutputCacheFeature>() is { } cache)
+        cache.Context.AllowCacheStorage = false;
     var template = templates.Resolve(s);
     var style = OgStyle.For(template.Archetype);
     var accent = style.AccentFor(template.CvAccent, template.Accent?.Dark.Accent);
