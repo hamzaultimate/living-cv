@@ -25,9 +25,6 @@ public static partial class TemplateValidator
     [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$")]
     private static partial Regex KebabCase();
 
-    [GeneratedRegex("^#[0-9a-fA-F]{6}$")]
-    private static partial Regex HexColour();
-
     public static List<string> Validate(TemplateDefinition t, string? folderName = null)
     {
         var errors = new List<string>();
@@ -58,7 +55,7 @@ public static partial class TemplateValidator
 
         if (!string.IsNullOrWhiteSpace(t.Theme.Default) && !KebabCase().IsMatch(t.Theme.Default))
             errors.Add($"theme.default '{t.Theme.Default}' must be lowercase kebab-case.");
-        if (!string.IsNullOrWhiteSpace(t.Theme.ThemeColor) && !HexColour().IsMatch(t.Theme.ThemeColor))
+        if (!string.IsNullOrWhiteSpace(t.Theme.ThemeColor) && !HexColour.IsValid(t.Theme.ThemeColor))
             errors.Add($"theme.themeColor '{t.Theme.ThemeColor}' must look like #0f172a.");
 
         ValidateSections(t, errors);
@@ -129,7 +126,7 @@ public static partial class TemplateValidator
                     errors.Add($"copy.cv.order lists '{key}' twice.");
             }
         }
-        if (!string.IsNullOrWhiteSpace(cv.Accent) && !HexColour().IsMatch(cv.Accent))
+        if (!string.IsNullOrWhiteSpace(cv.Accent) && !HexColour.IsValid(cv.Accent))
             errors.Add($"copy.cv.accent '{cv.Accent}' must look like #1d4ed8.");
     }
 
@@ -147,7 +144,7 @@ public static partial class TemplateValidator
             Require(errors, $"theme.accents['{a.Key}'].label", a.Label, 30);
             if (HasMarkup(a.Label)) errors.Add($"theme.accents['{a.Key}'].label must be plain text.");
             foreach (var (name, colour) in new[] { ("dark.accent", a.Dark.Accent), ("dark.strong", a.Dark.Strong), ("light.accent", a.Light.Accent), ("light.strong", a.Light.Strong) })
-                if (!HexColour().IsMatch(colour ?? "")) errors.Add($"theme.accents['{a.Key}'].{name} '{colour}' must look like #0f172a.");
+                if (!HexColour.IsValid(colour)) errors.Add($"theme.accents['{a.Key}'].{name} '{colour}' must look like #0f172a.");
         }
     }
 
