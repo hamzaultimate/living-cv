@@ -110,8 +110,9 @@
     @apply inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition;
   }
 
+  /* Text on the accent tint uses accent-strong: plain accent on accent/10 over surface-2 and on accent/20 is 3.6 to 4.5:1 in light mode. */
   .btn-primary {
-    @apply border border-accent/30 bg-accent/10 text-accent hover:bg-accent/20 hover:border-accent/50;
+    @apply border border-accent/30 bg-accent/10 text-accent-strong hover:bg-accent/15 hover:border-accent/50;
   }
 
   .btn-ghost {
@@ -139,7 +140,7 @@
     @apply rounded-full border border-border px-3 py-1 font-mono text-xs text-muted transition hover:border-accent/50 hover:text-text;
   }
   .filter-chip.is-active {
-    @apply border-accent/50 bg-accent/10 text-accent;
+    @apply border-accent/50 bg-accent/10 text-accent-strong;
   }
 
   /* Theme-aware profile photo: dark portrait by default, swap to the light one in the light theme. */
@@ -150,7 +151,7 @@
   .badge {
     @apply inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-wider;
   }
-  .badge-earned { @apply border-accent/40 bg-accent/10 text-accent; }
+  .badge-earned { @apply border-accent/40 bg-accent/10 text-accent-strong; }
   .badge-progress { @apply border-amber-400/40 bg-amber-400/10 text-amber-300; }
   .badge-planned { @apply border-border text-muted; }
 

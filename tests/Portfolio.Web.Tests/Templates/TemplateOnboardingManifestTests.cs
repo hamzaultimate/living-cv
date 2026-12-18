@@ -267,23 +267,29 @@ public class TemplateOnboardingManifestTests
         ((int)Math.Round(alpha * top.R + (1 - alpha) * under.R), (int)Math.Round(alpha * top.G + (1 - alpha) * under.G), (int)Math.Round(alpha * top.B + (1 - alpha) * under.B));
 
     /// <summary>
-    /// .btn-primary and the active .filter-chip set text-accent on bg-accent/10, on the page or on a card. ThemeStylesheetTests checks that
-    /// for each template's default accent; an owner can pick any listed accent instead, so each of those has to hold too.
+    /// .btn-primary, the active .filter-chip and .badge-earned set accent text on a tint of the accent, at rest and (for the button) on hover,
+    /// on the page, a card or a raised surface (surface-2). ThemeStylesheetTests checks that for each template's default accent; an owner can pick
+    /// any listed accent instead, so each of those has to hold too. The text token and the opacities are read from Styles/app.css.
     /// </summary>
     [Theory]
     [MemberData(nameof(ShippedKeys))]
     public void EveryAccentOption_KeepsBodyTextContrast_OnItsOwnTint(string key)
     {
         var t = Load(key);
+        var treatments = ThemeStylesheetTests.TintTreatments();
         var low = new List<string>();
         foreach (var accent in t.Theme.Accents)
             foreach (var (mode, tone) in new[] { ("dark", accent.Dark), ("light", accent.Light) })
             {
                 var backgrounds = Backgrounds(t, mode);
-                foreach (var (name, background) in new[] { ("bg", backgrounds[0]), ("surface", backgrounds[1]) })
+                foreach (var tr in treatments)
                 {
-                    var ratio = Contrast(Hex(tone.Accent), Over(Hex(tone.Accent), 0.1, background));
-                    if (ratio < 4.5) low.Add($"{key} {accent.Key} {mode}: {tone.Accent} on accent/10 over {name} is {ratio:F2}:1, below 4.5:1.");
+                    var text = tr.TextToken == "text-accent-strong" ? tone.Strong : tone.Accent;
+                    foreach (var (name, background) in new[] { ("bg", backgrounds[0]), ("surface", backgrounds[1]), ("surface-2", backgrounds[2]) })
+                    {
+                        var ratio = Contrast(Hex(text), Over(Hex(tone.Accent), tr.Alpha, background));
+                        if (ratio < 4.5) low.Add($"{key} {accent.Key} {mode}: {tr.Rule} {tr.State}: {tr.TextToken} {text} on accent/{tr.Alpha * 100:0} over {name} is {ratio:F2}:1, below 4.5:1.");
+                    }
                 }
             }
         Assert.True(low.Count == 0, string.Join(Environment.NewLine, low));

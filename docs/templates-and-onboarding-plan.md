@@ -1168,17 +1168,38 @@ hover and focus states beyond the keyboard check (which covers the home page onl
 **Known gaps.**
 - Nothing the audit reported is left open: all three rules are fixed. What follows is latent or out of scope.
 - Fixed after Phase 7 (contrast follow-up): the owner-pickable light accents were checked against their own tint (`TemplateOnboardingManifestTests.EveryAccentOption_KeepsBodyTextContrast_OnItsOwnTint`, every option of every template, both modes, on `bg` and `surface`). Four were under 4.5:1 and were darkened: data-analytics "orange" `#c2410c` to `#b93b0a` (4.29 to 4.67), design-ux "coral" `#be3f0a` to `#b43a09` (4.41 to 4.80), product-management "green" `#047857` to `#047253` (4.49 to 4.86; not in the list above), and marketing-content "cyan" `#0e7490` to `#0d6f8a` (4.50 to 4.79; it was exactly on the line, not under it). An owner who had picked one of these sees a slightly darker accent. The default-token test (`ThemeStylesheetTests`) is unchanged.
-- Latent: the accent at 10% over `surface-2` is 4.0 to 4.4:1 in light mode on most templates. No audited page puts `.btn-primary` or the active chip on `surface-2`, so axe found none; the test checks `bg` and `surface`. Fixing it would retune every template's light accent.
+- Fixed in the accessibility guard follow-up (was latent): the accent at 10% over `surface-2` was 4.16 to 4.55:1 in light mode on most templates. No accent was retuned: `.btn-primary`, the active `.filter-chip` and `.badge-earned` now set `text-accent-strong` (see the follow-up record below).
 - Fixed with the contrast follow-up: the design-ux "coral" light accent now equals the design-ux default (`#b43a09`); the dark values already matched.
-- Latent: `.btn-primary:hover` is `bg-accent/20`, and `text-accent` on it is about 4.10 to 4.34:1 on software and design-ux (better than the old 3.71, still under 4.5). axe checks only the resting state.
+- Fixed in the accessibility guard follow-up (was latent): `.btn-primary:hover` was `bg-accent/20` with `text-accent`. That was 3.62 to 4.80:1 in light mode on every template (not only software and design-ux, as first written) and 4.15 to 4.20:1 over `surface-2` in dark mode on finance-accounting and marketing-content. Hover is now `bg-accent/15` with `text-accent-strong`.
 - Latent: a video cover on a `/projects` card says "play" in its hover hint while its accessible name says "View ... media". No sample content has a video cover, so neither the audit nor the new test meets it.
-- Test limitation: the translucent-accent check in `ThemeStylesheetTests` skips variant prefixes, so a translucent accent in a hover or focus state would not be caught.
-- No automated guard or CI job keeps these results true, and the audit harness is scratch tooling that is not committed.
+- Fixed in the follow-up (was a test limitation): the translucent-accent check in `ThemeStylesheetTests` skipped variant prefixes. It now matches `hover:`, `focus:` and the like, and also scans the `@apply` rules in `Styles/`.
+- Fixed in the follow-up (was a gap): `tools/a11y-audit` is a committed axe-core audit and `.github/workflows/a11y-audit.yml` runs it on demand and weekly (opt-in, not on pull requests). axe checks only the resting state, so hover and focus colours stay covered by the stylesheet contrast tests alone. It audits the sample content of each template on SQLite, not a wizard-published SQL Server site, so it does not cover content an owner adds.
 - Performance numbers are localhost and indicative only. The totals above exclude `ImageProcessorTests`.
+
+#### Accessibility guard follow-up (contrast gaps, tests, audit job)
+
+Branch `claude/a11y-guard`, from `origin/develop`.
+
+**Contrast fix.** No accent was changed. In `Styles/app.css`, `.btn-primary`, `.filter-chip.is-active` and `.badge-earned` set `text-accent-strong` instead of `text-accent`, and `.btn-primary:hover` uses `bg-accent/15` instead of `bg-accent/20`. Accent text on its own tint, lowest ratio over `bg`, `surface` and `surface-2` of all ten looks (Software included), computed from the theme tokens:
+
+| Mode / state | Before | After |
+|---|---|---|
+| light, resting | 4.16 (sales-bd, surface-2) | 5.24 (software, surface-2) |
+| light, hover | 3.62 (sales-bd, surface-2) | 4.86 (software, surface-2) |
+| dark, resting | 4.98 (marketing-content, surface-2) | 6.90 (finance-accounting, surface-2) |
+| dark, hover | 4.15 (finance-accounting, surface-2) | 6.31 (finance-accounting, surface-2) |
+
+The look changes slightly: that text is the template's stronger accent (a little darker in light mode, lighter in dark), and the hover tint is a little weaker. Every owner-pickable accent passes too (`EveryAccentOption_KeepsBodyTextContrast_OnItsOwnTint`).
+
+**Tests.** `ThemeStylesheetTests.AccentText_OnTheAccentTint_MeetsBodyTextContrast` and `TemplateOnboardingManifestTests.EveryAccentOption_KeepsBodyTextContrast_OnItsOwnTint` read the text token and tint opacities of the three components from `Styles/app.css` (`TintTreatments`), check `bg`, `surface` and `surface-2`, resting and hover. Against the old stylesheet both fail; against the new one they pass.
+
+**Audit.** `tools/a11y-audit`: `A11yAudit.csproj` starts the real app on Kestrel with in-memory SQLite and a template's starter content (software: the demo seed); `audit.mjs` runs axe-core 4.14.1 (WCAG 2.0/2.1 A and AA plus best-practice) through Playwright over the public pages in both themes, and fails on a serious or critical violation, a page that does not load, an unstyled page, a wrong template or theme, or fewer than 10 pages for a template. Run: `cd tools/a11y-audit && npm ci && node audit.mjs`.
+
+First run (Linux, Chromium via Playwright 1.63.0, 4 m 30 s): 220 pages audited (10 templates x 2 themes; 22 more were 404 because the template switches Talks or Blog off), 0 violations of any impact. To confirm it can fail, one run with the design-ux light accent set to a pale colour exited 1 with colour-contrast on 10 pages; that edit was reverted.
 
 ### Phase 7: Cleanup and docs (done, review findings fixed)
 - Done in Phase 7: README, `new-user-guide.md` and `CONTRIBUTING.md` describe the owner's path (`/setup`, the wizard, the admin) and the rule "no content outside templates and the DB"; file-based content management is an advanced section; `appsettings.json` comments say what the code does; `docs/deploying-with-persistent-uploads.md` is the one place for deployment and uploads advice; an accessibility and Lighthouse pass ran on all ten templates (record above).
-- Not done, by decision: removing `Seed:Mode=Authoritative` (kept, documented as destructive and advanced); a CI accessibility job or any automated guard; the Phase 6d follow-up for the `/og.png` cold-start cache guard. The other Phase 6d follow-up, `IsHex` refusing a trailing newline, was done afterwards (`HexColour.IsValid`).
+- Not done, by decision: removing `Seed:Mode=Authoritative` (kept, documented as destructive and advanced); a CI accessibility job on every pull request (an opt-in weekly job exists since the guard follow-up); the Phase 6d follow-up for the `/og.png` cold-start cache guard. The other Phase 6d follow-up, `IsHex` refusing a trailing newline, was done afterwards (`HexColour.IsValid`).
 - Admin CSS follow-up (Phase 6b known gaps 1 to 3, fixed). Checked: `dotnet build Portfolio.slnx -c Release -p:TailwindRequired=true` (0 warnings, 0 errors; `app.css` unchanged, `admin.css` is not part of the Tailwind build) and the full `dotnet test Portfolio.slnx -c Release` (3075 passed, 0 failed) on a Linux container with SDK 10.0.115 from apt. In headless Chromium, on the real app (test host, SQLite, Education template, a copy served over a local port), page overflow (`scrollWidth - clientWidth`) was 0 at 390, 641, 700, 768, 800, 840 and 1024 px on `/admin/projects` and `/admin/cv`, in light and dark. With the old stylesheet the CV check page overflowed 107 px at 700, 39 at 768 and 7 at 800. The Projects overflow was not reproduced even with the old CSS, because the seed rows are short, so that part is proved only by the shared rule and the CV check result. The focused skip link measured 6.70:1 (white on rgb(29,78,216)) in light and 7.56:1 in dark, and the 2x screenshots were opened. The 390 px CV check screenshot (light) was opened and shows the labels. Not checked: the dark 390 px screenshot, the import report and content list tables in a browser (same CSS and `data-label` markup, covered only by the stylesheet tests), screen-reader behaviour of the folded table, a real SQL Server.
 
 ## 5. Risks

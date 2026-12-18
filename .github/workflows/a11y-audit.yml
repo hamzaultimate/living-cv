@@ -1,0 +1,58 @@
+name: Accessibility audit
+
+# Opt-in: not part of the pull request checks. Run it from the Actions tab, or let the weekly schedule keep the
+# results true. It runs axe-core over the public pages of every shipped template, in the light and the dark theme,
+# and fails on any serious or critical violation (see tools/a11y-audit/audit.mjs).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * 1' # Mondays, 04:23 UTC
+
+permissions:
+  contents: read
+
+concurrency:
+  group: a11y-audit
+  cancel-in-progress: true
+
+jobs:
+  axe:
+    name: axe-core, every template, light and dark
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tools/a11y-audit/package-lock.json
+
+      - name: Install the audit's dependencies and Chromium
+        working-directory: tools/a11y-audit
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      # The audit host builds the app (and the Tailwind stylesheet) itself; this is the one place it is built here.
+      - name: Build the audit host
+        run: dotnet build tools/a11y-audit/A11yAudit.csproj -c Release -p:TailwindRequired=true
+
+      - name: Audit
+        working-directory: tools/a11y-audit
+        run: node audit.mjs --json "$RUNNER_TEMP/a11y-audit.json"
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a11y-audit-results
+          path: ${{ runner.temp }}/a11y-audit.json
+          if-no-files-found: ignore

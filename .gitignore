@@ -19,6 +19,7 @@ logs/
 /tools/*
 !/tools/CvAtsReview/
 !/tools/fonts/
+!/tools/a11y-audit/
 stdout*.log
 
 ## Visual Studio / Rider / VS Code

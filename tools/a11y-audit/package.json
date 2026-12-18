@@ -1,0 +1,11 @@
+{
+  "name": "living-cv-a11y-audit",
+  "private": true,
+  "type": "module",
+  "description": "Runs axe-core over the public pages of every shipped template, in the light and the dark theme.",
+  "scripts": { "audit": "node audit.mjs" },
+  "dependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "playwright": "1.63.0"
+  }
+}
