@@ -349,6 +349,9 @@
     "file": "starter.json"
   },
   "copy": {
+    "about": {
+      "empty": "The about page is not written yet. Reach out through the contact page."
+    },
     "layout": {
       "footerNote": "Sales and business development portfolio. Figures and clients are shared with permission."
     },

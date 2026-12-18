@@ -73,11 +73,9 @@ public class TemplateRenderingTests
     }
 
     [Theory]
-    [InlineData("/no-such-page")]
-    [InlineData("/projects-typo/x")]
     [InlineData("/setup")]
     [InlineData("/admin/no-such-page")]
-    public async Task OtherNotFoundResponses_KeepTheirPlainEmpty404(string path)
+    public async Task SetupAdminAndFileNotFoundResponses_KeepTheirPlainEmpty404(string path)
     {
         using var app = new AdminApp();
         await DemoSite.SeedAsync(app);

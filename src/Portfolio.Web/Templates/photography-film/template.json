@@ -147,6 +147,9 @@
   },
   "starter": { "file": "starter.json" },
   "copy": {
+    "about": {
+      "empty": "The story behind this work has not been written yet."
+    },
     "layout": { "footerNote": "Photography and film portfolio. Pictures are shown with permission." },
     "home": {
       "workEyebrow": "Recent series",

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 
 namespace Portfolio.Web.Services;
 
@@ -35,8 +34,8 @@ public sealed record OgStyle(
     /// A value that is not six-digit hex is never drawn: it falls back to <see cref="CvSections.DefaultAccent"/>.</summary>
     public string AccentFor(string cvAccent, string? pickedDarkAccent)
     {
-        var start = Dark && IsHex(pickedDarkAccent) ? pickedDarkAccent!
-                  : IsHex(cvAccent) ? cvAccent
+        var start = Dark && HexColour.IsValid(pickedDarkAccent) ? pickedDarkAccent!
+                  : HexColour.IsValid(cvAccent) ? cvAccent
                   : CvSections.DefaultAccent;
         var toward = Dark ? "#FFFFFF" : "#000000";
         var color = start;
@@ -52,8 +51,6 @@ public sealed record OgStyle(
         var b = Luminance(hexB);
         return (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
     }
-
-    private static bool IsHex(string? value) => value is not null && Regex.IsMatch(value, "^#[0-9a-fA-F]{6}$");
 
     private static int Channel(string hex, int index) => int.Parse(hex.AsSpan(1 + index * 2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
 

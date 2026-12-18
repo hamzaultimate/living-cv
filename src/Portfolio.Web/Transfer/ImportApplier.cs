@@ -147,7 +147,7 @@ public sealed class ImportApplier
                 results[planned.Position] = outcome switch
                 {
                     SaveOutcome.Saved => current,
-                    SaveOutcome.Duplicate => current.With(RowStatus.Refused, $"Another {itemLower} already has that address name, so it was not updated."),
+                    SaveOutcome.Duplicate => current.With(RowStatus.Refused, $"Another {itemLower} already has that {spec.KeyWords(plan.View)}, so it was not updated."),
                     _ => current.With(RowStatus.Refused, $"This {itemLower} was changed while the import was running, so it was not updated and nothing was overwritten."),
                 };
             }
@@ -175,7 +175,7 @@ public sealed class ImportApplier
                 if (outcome == SaveOutcome.Saved) keys.Add(planned.Key);
                 else guarded = false; // the failed commit dropped the staged stamp: the next new row takes it again and reads the positions again
                 if (outcome != SaveOutcome.Saved) results[planned.Position] = current.With(RowStatus.Refused, outcome == SaveOutcome.Duplicate
-                    ? $"Another {itemLower} was added with the same address name while the import was running, so this one was not added."
+                    ? $"Another {itemLower} was added with the same {spec.KeyWords(plan.View)} while the import was running, so this one was not added."
                     : $"This {itemLower} could not be added because the list changed while the import was running.");
             }
         }

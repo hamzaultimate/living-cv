@@ -83,16 +83,8 @@ public class ContentEditor
         return SaveOutcome.Saved;
     }
 
-    private static bool IsUniqueViolation(DbUpdateException ex)
-    {
-        for (Exception? e = ex; e is not null; e = e.InnerException)
-        {
-            // SQL Server 2601 and 2627 are unique index and key violations; SQLite (the tests) says "UNIQUE constraint failed".
-            if (e is Microsoft.Data.SqlClient.SqlException sql && sql.Number is 2601 or 2627) return true;
-            if (e.GetType().Name == "SqliteException" && e.Message.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase)) return true;
-        }
-        return false;
-    }
+    // One definition of "unique index or key violation" for the whole site (SQL Server 2601 / 2627, SQLite's unique and primary-key codes).
+    private static bool IsUniqueViolation(DbUpdateException ex) => SiteProfileProvider.IsDuplicateKey(ex);
 
     /// <summary>The stamp shown for a list whose order has never been changed (it has no <see cref="ListStamp"/> row yet).</summary>
     public const string InitialListStamp = "0";

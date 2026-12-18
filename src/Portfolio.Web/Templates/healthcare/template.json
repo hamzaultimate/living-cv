@@ -213,6 +213,9 @@
   },
   "starter": { "file": "starter.json" },
   "copy": {
+    "about": {
+      "empty": "This profile has no personal statement yet. Please check back soon."
+    },
     "layout": { "footerNote": "Professional portfolio. It contains no patient information." },
     "home": {
       "workEyebrow": "Quality & research",
